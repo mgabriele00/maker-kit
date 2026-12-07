@@ -32,7 +32,7 @@ If `.maker-kit.json` exists, read it and continue from the first phase that is n
 
 ## Phase 2 — Interview
 
-1. Invoke the Skill tool with `maker-kit:grill-with-docs`, giving it the brief summary and the brief path as the plan to grill. It runs `maker-kit:grilling` (rounds of numbered questions with recommendations) and `maker-kit:domain-modeling` (GLOSSARY.md and ADRs written as terms and decisions settle). Follow those skills exactly.
+1. Run the `grill-with-docs` interview on the brief. `maker-kit:grill-with-docs` is user-only, so do what it does: invoke the Skill tool twice, for `maker-kit:grilling` and `maker-kit:domain-modeling`, with the brief summary and the brief path as the plan to grill. `grilling` runs rounds of numbered questions with recommendations; `domain-modeling` writes GLOSSARY.md and ADRs as terms and decisions settle. Follow those skills exactly.
 2. Keep a decision log in `docs/interview/V0.md`: after each answered round append `Qn — <title>: <decision>` lines (the owner's words when they add something). This file survives context compaction; re-read it if the conversation was summarised.
 3. When the frontier is empty, compare the decisions with the topics of outcomes.md. For each topic not decided, run another `maker-kit:grilling` round on just those topics. Facts you can look up yourself (local Flutter version, `gh auth status`, `firebase projects:list`, whether a Firebase project id is free) you look up; decisions you ask.
 4. The interview ends only when the owner confirms the shared understanding. Then fill `.maker-kit.json` `vars` and `flags` from the decisions (defaults in outcomes.md) and mark `phases.interview = done`.

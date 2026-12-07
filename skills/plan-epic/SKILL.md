@@ -29,7 +29,7 @@ Play back in ≤ 12 lines: what the epic is for, what exists, what was left open
 
 ## 3. Interview
 
-1. Invoke the Skill tool with `maker-kit:grill-with-docs` on the epic: scope in and out, new rules and their edge cases, data changes and migrations, UI flows, owner-only actions (new services, billing, store accounts). GLOSSARY and ADRs are updated as decisions settle.
+1. Run the `grill-with-docs` interview on the epic (it is user-only, so do what it does: invoke the Skill tool twice, for `maker-kit:grilling` and `maker-kit:domain-modeling`): scope in and out, new rules and their edge cases, data changes and migrations, UI flows, owner-only actions (new services, billing, store accounts). GLOSSARY and ADRs are updated as decisions settle.
 2. Log decisions in `docs/interview/<epic>.md` (`Qn — <title>: <decision>`) after each round.
 3. End only when the owner confirms the shared understanding.
 

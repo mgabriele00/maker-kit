@@ -1,0 +1,43 @@
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SKILLS = ROOT / "skills"
+INVOKE = re.compile(r"[Ss]kill tool[^.\n]*?((?:`maker-kit:[a-z-]+`(?:[^.\n`]*?)?)+)")
+NAME = re.compile(r"`maker-kit:([a-z-]+)`")
+
+
+def frontmatter(path: Path) -> str:
+    return path.read_text().split("---", 2)[1]
+
+
+class SkillReferencesTest(unittest.TestCase):
+    def test_invoked_skills_exist_and_are_model_invocable(self):
+        for skill_file in SKILLS.glob("*/SKILL.md"):
+            for match in INVOKE.finditer(skill_file.read_text()):
+                for name in NAME.findall(match.group(1)):
+                    target = SKILLS / name / "SKILL.md"
+                    self.assertTrue(target.exists(), f"{skill_file}: unknown skill {name}")
+                    self.assertNotIn(
+                        "disable-model-invocation: true", frontmatter(target),
+                        f"{skill_file} invokes {name}, which only the user can invoke",
+                    )
+
+    def test_agents_referenced_by_build_exist(self):
+        text = (SKILLS / "build" / "SKILL.md").read_text()
+        for name in set(re.findall(r"`maker-kit:(planner|reviewer)`", text)):
+            self.assertTrue((ROOT / "agents" / f"{name}.md").exists(), name)
+        self.assertIn("`maker-kit:planner`", text)
+        self.assertIn("`maker-kit:reviewer`", text)
+
+    def test_entry_points_set_their_model(self):
+        expected = {"app-bootstrap": "opus", "plan-epic": "opus", "build": "sonnet"}
+        for name, model in expected.items():
+            front = frontmatter(SKILLS / name / "SKILL.md")
+            self.assertIn(f"model: {model}", front, name)
+            self.assertIn("disable-model-invocation: true", front, name)
+
+
+if __name__ == "__main__":
+    unittest.main()
