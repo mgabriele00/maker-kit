@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from tests import _paths  # noqa: F401
-from render import RenderError, render_text, render_tree
+from render import RenderError, render_text, render_tree, validate_vars
 
 
 class RenderTextTest(unittest.TestCase):
@@ -39,6 +39,14 @@ class RenderTextTest(unittest.TestCase):
         with self.assertRaises(RenderError):
             render_text("{{NOPE}}", {}, {})
 
+    def test_empty_used_var_fails(self):
+        with self.assertRaises(RenderError):
+            render_text('{"default": "{{FIREBASE_PROJECT}}"}', {"FIREBASE_PROJECT": ""}, {})
+
+    def test_empty_var_in_removed_block_is_fine(self):
+        text = "{{#ENGINE}}packages/{{ENGINE_PACKAGE}}{{/ENGINE}}ok"
+        self.assertEqual(render_text(text, {"ENGINE_PACKAGE": ""}, {"ENGINE": False}), "ok")
+
     def test_unknown_flag_fails(self):
         with self.assertRaises(RenderError):
             render_text("{{#NOPE}}x{{/NOPE}}", {}, {})
@@ -67,6 +75,13 @@ class RenderTreeTest(unittest.TestCase):
         self.assertTrue((self.out / ".mcp.json").exists())
         self.assertEqual(len(written), 2)
 
+    def test_skip_existing_renders_only_missing_files(self):
+        (self.out / "docs").mkdir(parents=True)
+        (self.out / "docs" / "CI.md").write_text("owner edit\n")
+        written = render_tree(self.templates, self.out, {"GITHUB_REPO": "o/r"}, {}, skip_existing=True)
+        self.assertEqual((self.out / "docs" / "CI.md").read_text(), "owner edit\n")
+        self.assertEqual([p.name for p in written], [".mcp.json"])
+
     def test_refuses_overwrite(self):
         (self.out / "docs").mkdir(parents=True)
         (self.out / "docs" / "CI.md").write_text("owner edit\n")
@@ -75,6 +90,24 @@ class RenderTreeTest(unittest.TestCase):
         self.assertEqual((self.out / "docs" / "CI.md").read_text(), "owner edit\n")
         render_tree(self.templates, self.out, {"GITHUB_REPO": "o/r"}, {}, force=True)
         self.assertEqual((self.out / "docs" / "CI.md").read_text(), "repo o/r\n")
+
+
+class ValidateVarsTest(unittest.TestCase):
+    GOOD = {"APP_SLUG": "my_app", "APP_ID": "it.acme.my_app", "FLUTTER_VERSION": "3.44.6",
+            "GITHUB_REPO": "owner/my-app", "ENGINE_PACKAGE": "my_engine", "FIREBASE_PROJECT": "my-app-1"}
+
+    def test_good_values_pass(self):
+        self.assertEqual(validate_vars(self.GOOD, {"ENGINE": True}), [])
+
+    def test_bad_formats_reported(self):
+        bad = dict(self.GOOD, APP_SLUG="my-app", APP_ID="myapp", FLUTTER_VERSION="latest", GITHUB_REPO="my-app")
+        problems = validate_vars(bad, {"ENGINE": True})
+        self.assertEqual(sorted(p.split(":")[0] for p in problems), ["APP_ID", "APP_SLUG", "FLUTTER_VERSION", "GITHUB_REPO"])
+
+    def test_engine_package_required_only_with_engine(self):
+        vars = dict(self.GOOD, ENGINE_PACKAGE="")
+        self.assertEqual(validate_vars(vars, {"ENGINE": False}), [])
+        self.assertEqual(len(validate_vars(vars, {"ENGINE": True})), 1)
 
 
 if __name__ == "__main__":

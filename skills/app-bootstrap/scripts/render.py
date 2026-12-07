@@ -2,7 +2,7 @@
 """Render maker-kit's generic templates into a project.
 
 Usage:
-  python3 render.py --templates <dir> --state <.maker-kit.json> --out <dir> [--force]
+  python3 render.py --templates <dir> --state <.maker-kit.json> --out <dir> [--skip-existing | --force]
 
 Template syntax:
   {{NAME}}                 replaced by vars[NAME] from the state file
@@ -10,8 +10,11 @@ Template syntax:
   {{^FLAG}}...{{/FLAG}}    kept when flags[FLAG] is false
   ${{ ... }}               GitHub Actions expression, left untouched
 
-A file whose name ends in `.tmpl` loses the suffix. Every target is checked
-before anything is written: an existing file stops the run unless --force.
+A file whose name ends in `.tmpl` loses the suffix. Vars are validated first
+(formats of known names; an empty value used by a rendered file is an error).
+Every target is checked before anything is written: an existing file stops the
+run, unless --skip-existing (render only missing files, list the skipped ones)
+or --force (overwrite; only on the owner's explicit request).
 
 Exit codes: 0 ok, 1 render error, 64 bad usage.
 """
@@ -31,6 +34,31 @@ _ANY_TAG = re.compile(r"(?<!\$)\{\{[^}]*\}\}")
 
 class RenderError(Exception):
     """A template cannot be rendered with the given vars and flags."""
+
+
+_DART_PACKAGE = r"[a-z][a-z0-9_]*"
+FORMATS = {
+    "APP_SLUG": (rf"^{_DART_PACKAGE}$", "a Dart package name (lowercase, digits, underscores)"),
+    "ENGINE_PACKAGE": (rf"^{_DART_PACKAGE}$", "a Dart package name (lowercase, digits, underscores)"),
+    "APP_ID": (r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$", "a reverse-DNS id such as it.acme.app"),
+    "ORG": (r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$", "a reverse-DNS prefix such as it.acme"),
+    "FLUTTER_VERSION": (r"^\d+\.\d+\.\d+$", "a pinned version such as 3.44.6"),
+    "GITHUB_REPO": (r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", "owner/name"),
+    "FIREBASE_PROJECT": (r"^[a-z][a-z0-9-]{4,28}[a-z0-9]$", "a Firebase project id"),
+    "KEY_ALIAS": (r"^[A-Za-z0-9._-]+$", "letters, digits, dot, dash, underscore"),
+}
+
+
+def validate_vars(vars: dict, flags: dict) -> list[str]:
+    """Return `NAME: problem` for each var with a bad format (empty values are checked when used)."""
+    problems = []
+    if flags.get("ENGINE") and not vars.get("ENGINE_PACKAGE"):
+        problems.append("ENGINE_PACKAGE: required when flags.ENGINE is true")
+    for name, (pattern, meaning) in FORMATS.items():
+        value = str(vars.get(name, ""))
+        if value and not re.match(pattern, value):
+            problems.append(f"{name}: {value!r} is not {meaning}")
+    return problems
 
 
 def render_text(text: str, vars: dict, flags: dict) -> str:
@@ -54,6 +82,8 @@ def render_text(text: str, vars: dict, flags: dict) -> str:
         name = match.group(1)
         if name not in vars:
             raise RenderError(f"unresolved placeholder {{{{{name}}}}}")
+        if str(vars[name]) == "":
+            raise RenderError(f"empty value for {{{{{name}}}}}")
         return str(vars[name])
 
     text = _VAR.sub(var, text)
@@ -70,14 +100,22 @@ def _target(templates: Path, source: Path, out: Path) -> Path:
     return out / relative
 
 
-def render_tree(templates: Path, out: Path, vars: dict, flags: dict, force: bool = False) -> list[Path]:
+def render_tree(
+    templates: Path, out: Path, vars: dict, flags: dict, force: bool = False, skip_existing: bool = False
+) -> list[Path]:
     """Render every file under `templates` into `out`; return the written paths."""
+    problems = validate_vars(vars, flags)
+    if problems:
+        raise RenderError("invalid vars: " + "; ".join(problems))
     sources = sorted(p for p in templates.rglob("*") if p.is_file() and p.name != ".DS_Store")
     planned = []
     for source in sources:
         target = _target(templates, source, out)
+        if target.exists() and skip_existing:
+            print(f"skipped (exists): {target}", file=sys.stderr)
+            continue
         if target.exists() and not force:
-            raise RenderError(f"{target} exists (use --force to overwrite)")
+            raise RenderError(f"{target} exists (use --skip-existing on resume, --force only on the owner's request)")
         try:
             content = render_text(source.read_text(), vars, flags)
         except RenderError as error:
@@ -94,14 +132,16 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--templates", required=True, type=Path)
     parser.add_argument("--state", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
-    parser.add_argument("--force", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--force", action="store_true")
+    mode.add_argument("--skip-existing", action="store_true")
     try:
         args = parser.parse_args(argv)
     except SystemExit:
         return 64
     try:
         state = json.loads(args.state.read_text())
-        written = render_tree(args.templates, args.out, state.get("vars", {}), state.get("flags", {}), args.force)
+        written = render_tree(args.templates, args.out, state.get("vars", {}), state.get("flags", {}), args.force, args.skip_existing)
     except (OSError, json.JSONDecodeError, RenderError) as error:
         print(f"render: {error}", file=sys.stderr)
         return 1
