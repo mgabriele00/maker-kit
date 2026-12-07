@@ -23,7 +23,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-SKIP_DIRS = {".git", ".dart_tool", "build", "node_modules", "Pods", ".superpowers", ".idea", "coverage"}
+SKIP_DIRS = {".git", ".dart_tool", "build", "node_modules", "Pods", ".idea", "coverage"}
 PLACEHOLDER_SUFFIXES = {".md", ".json", ".yml", ".yaml", ".rules", ".dart", ".gradle", ".kts", ".properties"}
 PLACEHOLDER_NAMES = {".firebaserc"}
 
