@@ -98,5 +98,13 @@ class CheckDocsTest(unittest.TestCase):
         write(self.root, {"docs/PRODUCT.md": "# <App name> — Product\n"})
         self.assertEqual([(f.rule, f.line) for f in check(self.root)], [("fill", 1)])
 
+    def test_fill_marker_inside_code_fence(self):
+        write(self.root, {"docs/DATA_MODEL.md": "# D\n```\n<!-- fill T:data: tree -->\n```\n"})
+        self.assertEqual([(f.rule, f.line) for f in check(self.root)], [("fill", 3)])
+
+    def test_template_tokens_leftover(self):
+        write(self.root, {"AGENTS.md": "under `<root collection>/{uid}`\nfile app_<locale>.arb in packages/<engine>\n"})
+        self.assertEqual([(f.rule, f.line) for f in check(self.root)], [("fill", 1), ("fill", 2)])
+
 if __name__ == "__main__":
     unittest.main()
