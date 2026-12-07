@@ -54,5 +54,18 @@ class WorkflowSafetyNetsTest(unittest.TestCase):
         self.assertIn("needs owner: set the CI signing secrets", text)
 
 
+class FlutterfireAllowedTest(unittest.TestCase):
+    def test_t001_uses_flutterfire_non_interactively(self):
+        text = (SKILLS / "task-format" / "SKILL.md").read_text()
+        for flag in ("flutterfire configure --project=", "--android-package-name=", "--ios-bundle-id=", "--yes"):
+            self.assertIn(flag, text)
+
+    def test_policy_allows_flutterfire_app_registration(self):
+        guided = (SKILLS / "app-bootstrap" / "templates" / "guided" / "AGENTS.md").read_text()
+        workflow = (SKILLS / "app-bootstrap" / "templates" / "generic" / "docs" / "WORKFLOW.md.tmpl").read_text()
+        for text in (guided, workflow):
+            self.assertIn("registering this app's Android/iOS apps with `flutterfire configure`", text)
+
+
 if __name__ == "__main__":
     unittest.main()

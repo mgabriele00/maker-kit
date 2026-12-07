@@ -59,7 +59,7 @@ Prefer the **Dart MCP server** (`.mcp.json`) for analysis, tests, pub and runnin
 
 ## Boundaries
 
-- Never: `git push` except `git push origin main` by `/maker-kit:build` right after an approved task (never `--force`, never other branches), setting repository secrets, deleting branches you did not create, committing to `main` outside the build loop, deploying anything except Firestore/Storage rules and indexes, touching billing, creating Firebase projects or apps, committing secrets or signing keys.
+- Never: `git push` except `git push origin main` by `/maker-kit:build` right after an approved task (never `--force`, never other branches), setting repository secrets, deleting branches you did not create, committing to `main` outside the build loop, deploying anything except Firestore/Storage rules and indexes, touching billing, creating Firebase projects (registering this app's Android/iOS apps with `flutterfire configure` in the existing Firebase project is allowed), creating other Firebase apps, committing secrets or signing keys.
 - Ask the owner (or mark the task `blocked` with `needs owner:`) for anything outside the task's scope or listed above.
 - Do not create tasks for future epics; see docs/WORKFLOW.md §7.
 

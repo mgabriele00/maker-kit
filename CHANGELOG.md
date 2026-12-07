@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 — 2026-12-07
+
+- The build loop may register the app's own Android/iOS apps with `flutterfire configure` (non-interactive flags in T-001); creating Firebase projects stays with the owner.
+- Review fixes: var validation and `--skip-existing` in render.py, fill markers in code fences, keystore read denied, no assumed Firebase services, resume and preflight safety nets.
+
 ## 0.1.0 — 2026-12-07
 
 - First version: app-bootstrap, build, plan-epic, brand-design, task-format, interview skills, planner and reviewer agents.

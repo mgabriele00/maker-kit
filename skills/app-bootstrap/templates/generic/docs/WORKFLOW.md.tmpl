@@ -143,4 +143,4 @@ All state is on disk (INDEX, plans, reviews, git). If a session is interrupted, 
 
 ## 9. Owner-only actions
 
-Agents never: create or delete Firebase projects, change billing or Blaze, create store listings or signing keys, set repository secrets, push anything other than `main` after an approved task, deploy anything other than Firestore/Storage **rules** and **indexes** to `{{FIREBASE_PROJECT}}`. When a task needs one of these, it is `blocked` with `needs owner: <action>` and the loop continues.
+Agents never: create or delete Firebase projects (registering this app's Android/iOS apps with `flutterfire configure` in the existing Firebase project is allowed), change billing or Blaze, create store listings or signing keys, set repository secrets, push anything other than `main` after an approved task, deploy anything other than Firestore/Storage **rules** and **indexes** to `{{FIREBASE_PROJECT}}`. When a task needs one of these, it is `blocked` with `needs owner: <action>` and the loop continues.

@@ -35,7 +35,7 @@ Play back in ≤ 12 lines: what the epic is for, what exists, what was left open
 
 ## 4. Documents
 
-Update in place, keeping numbering stable (never reuse a BR or ADR number): PRODUCT (scope of the epic), DOMAIN_RULES (new `BR-xx` areas or rules), DATA_MODEL (collections, fields, `schemaVersion` bumps and lazy migrations, indexes; also `firestore.indexes.json`), UI_UX (screens, flows, components), ARCHITECTURE (features, libraries, analytics events), ROADMAP (this epic becomes current; later epics revised only where the interview changed them). For the pre-production epic also plan flavors, the second Firebase project and full security rules: creating projects and apps stays an owner action written in task Notes as `needs owner: …`.
+Update in place, keeping numbering stable (never reuse a BR or ADR number): PRODUCT (scope of the epic), DOMAIN_RULES (new `BR-xx` areas or rules), DATA_MODEL (collections, fields, `schemaVersion` bumps and lazy migrations, indexes; also `firestore.indexes.json`), UI_UX (screens, flows, components), ARCHITECTURE (features, libraries, analytics events), ROADMAP (this epic becomes current; later epics revised only where the interview changed them). For the pre-production epic also plan flavors, the second Firebase project and full security rules: creating Firebase projects stays an owner action (registering this app's apps with `flutterfire configure` is allowed) written in task Notes as `needs owner: …`.
 
 ## 5. Tasks
 

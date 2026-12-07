@@ -37,7 +37,7 @@ Inside the plugin:
 - `skills/brand-design/scripts/contrast_check.py`: WCAG AA check of the colour tokens.
 - `agents/planner.md`, `agents/reviewer.md`: the Opus subagents of the build loop.
 
-Safety: the build loop pushes only `main`, never forces, never sets secrets, never creates Firebase projects or apps, deploys only rules and indexes. Only `app-bootstrap` creates cloud resources, one confirmed command at a time; billing and secrets stay with the owner.
+Safety: the build loop pushes only `main`, never forces, never sets secrets, never creates Firebase projects (it may register the app's own Android/iOS apps with `flutterfire configure`), deploys only rules and indexes. Only `app-bootstrap` creates cloud resources, one confirmed command at a time; billing and secrets stay with the owner.
 
 ## Update
 
