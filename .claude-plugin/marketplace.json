@@ -1,0 +1,17 @@
+{
+  "name": "maker-kit",
+  "owner": {
+    "name": "Gabriele"
+  },
+  "metadata": {
+    "description": "Gabriele's private Claude Code plugins: maker-kit (Flutter + Firebase app bootstrap and agentic build loop)."
+  },
+  "plugins": [
+    {
+      "name": "maker-kit",
+      "source": "./",
+      "description": "Brief to Flutter + Firebase project, then an autonomous plan / implement / review loop (Opus plans, Sonnet implements, Opus reviews).",
+      "version": "0.1.0"
+    }
+  ]
+}
