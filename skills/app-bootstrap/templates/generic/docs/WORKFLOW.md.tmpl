@@ -86,7 +86,7 @@ flutter test --coverage
 (cd packages/{{ENGINE_PACKAGE}} && dart test --coverage=coverage && dart run coverage:format_coverage --lcov -i coverage -o coverage/lcov.info --report-on=lib --check-ignore)
 {{/ENGINE}}
 # when rules or data paths change:
-firebase emulators:exec --only auth,firestore,storage "npm --prefix test_rules test"
+firebase emulators:exec --only {{EMULATORS}} "npm --prefix test_rules test"
 ```
 
 `--check-ignore` makes the coverage report honour `// coverage:ignore-file`, which generated files (`*.freezed.dart`) carry; hand-written code never uses `coverage:ignore`.

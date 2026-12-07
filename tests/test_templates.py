@@ -37,6 +37,11 @@ class GenericTemplatesTest(unittest.TestCase):
             self.assertTrue(settings["enabledPlugins"]["maker-kit@maker-kit"])
             self.assertIn("Bash(git push origin main)", settings["permissions"]["allow"])
             self.assertIn("Bash(firebase apps:create*)", settings["permissions"]["deny"])
+            deny = settings["permissions"]["deny"]
+            self.assertIn("Read(~/.stokko/**)", deny)
+            self.assertIn("Bash(cat ~/.stokko/*)", deny)
+            self.assertNotIn("auth", json.loads((out / "firebase.json").read_text()))
+            self.assertIn('--only auth,firestore,storage "npm', (out / "docs" / "WORKFLOW.md").read_text())
             rules = (out / "firestore.rules").read_text()
             self.assertIn("match /businesses/{ownerId}", rules)
 

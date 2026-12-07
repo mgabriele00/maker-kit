@@ -67,7 +67,9 @@
       "mcp__plugin_firebase_firebase__firebase_create_app",
       "Read(./.env*)",
       "Bash(firebase apps:create*)",
-      "Bash(firebase firestore:databases:create*)"
+      "Bash(firebase firestore:databases:create*)",
+      "Read({{KEYSTORE_DIR}}/**)",
+      "Bash(cat {{KEYSTORE_DIR}}/*)"
     ]
   }
 }

@@ -53,6 +53,8 @@ firebase emulators:exec --only auth,firestore,storage "npm --prefix test_rules t
 
 <!-- fill T:engine: with an engine package add `(cd packages/<engine> && dart pub get)` to the first line and an engine test line `(cd packages/<engine> && dart test --coverage=coverage)   # engine tests, 100% coverage required`. -->
 
+<!-- fill T:firebase: set the `--only` lists of the emulator lines above to the services this app uses (EMULATORS in .maker-kit.json), and drop the Storage/Auth wording if unused. -->
+
 Prefer the **Dart MCP server** (`.mcp.json`) for analysis, tests, pub and running-app inspection when available; the CLI commands above are equivalent.
 
 ## Boundaries

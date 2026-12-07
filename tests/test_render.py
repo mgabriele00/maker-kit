@@ -94,7 +94,11 @@ class RenderTreeTest(unittest.TestCase):
 
 class ValidateVarsTest(unittest.TestCase):
     GOOD = {"APP_SLUG": "my_app", "APP_ID": "it.acme.my_app", "FLUTTER_VERSION": "3.44.6",
-            "GITHUB_REPO": "owner/my-app", "ENGINE_PACKAGE": "my_engine", "FIREBASE_PROJECT": "my-app-1"}
+            "GITHUB_REPO": "owner/my-app", "ENGINE_PACKAGE": "my_engine", "FIREBASE_PROJECT": "my-app-1",
+            "EMULATORS": "auth,firestore"}
+
+    def test_emulators_list_format(self):
+        self.assertEqual(validate_vars(dict(self.GOOD, EMULATORS="auth firestore"), {})[0].split(":")[0], "EMULATORS")
 
     def test_good_values_pass(self):
         self.assertEqual(validate_vars(self.GOOD, {"ENGINE": True}), [])

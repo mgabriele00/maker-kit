@@ -14,6 +14,7 @@ SAMPLE_VARS = {
     "ENGINE_PACKAGE": "stokko_engine",
     "UI_LOCALE": "it",
     "ROOT_COLLECTION": "businesses",
+    "EMULATORS": "auth,firestore,storage",
 }
 
 

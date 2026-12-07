@@ -46,6 +46,7 @@ FORMATS = {
     "GITHUB_REPO": (r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", "owner/name"),
     "FIREBASE_PROJECT": (r"^[a-z][a-z0-9-]{4,28}[a-z0-9]$", "a Firebase project id"),
     "KEY_ALIAS": (r"^[A-Za-z0-9._-]+$", "letters, digits, dot, dash, underscore"),
+    "EMULATORS": (r"^[a-z]+(,[a-z]+)*$", "a comma-separated emulator list such as auth,firestore"),
 }
 
 

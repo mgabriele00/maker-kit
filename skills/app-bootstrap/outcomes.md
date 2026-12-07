@@ -41,7 +41,7 @@ Written at the project root (committed, no secrets):
   "brief": "<brief path>",
   "vars": {
     "APP_NAME": "", "APP_SLUG": "", "APP_ID": "", "ORG": "",
-    "FIREBASE_PROJECT": "", "FIRESTORE_REGION": "", "ROOT_COLLECTION": "",
+    "FIREBASE_PROJECT": "", "FIRESTORE_REGION": "", "ROOT_COLLECTION": "", "EMULATORS": "",
     "GITHUB_REPO": "", "FLUTTER_VERSION": "", "KEYSTORE_DIR": "", "KEY_ALIAS": "",
     "ENGINE_PACKAGE": "", "UI_LOCALE": ""
   },
@@ -52,13 +52,13 @@ Written at the project root (committed, no secrets):
   },
   "setup": {
     "github_repo": "pending", "firebase_project": "pending", "firestore": "pending",
-    "android_app": "pending", "ios_app": "pending", "rules_deployed": "pending",
+    "android_app": "pending", "ios_app": "pending | skipped", "rules_deployed": "pending",
     "keystore": "pending", "secrets": "pending"
   }
 }
 ```
 
-`ENGINE_PACKAGE` may be empty when `flags.ENGINE` is false. `KEYSTORE_DIR` is `~/.<APP_SLUG>` and `KEY_ALIAS` is `<APP_SLUG>-internal` unless decided otherwise. `FLUTTER_VERSION` is the local `flutter --version` unless decided otherwise.
+`ENGINE_PACKAGE` may be empty when `flags.ENGINE` is false. `KEYSTORE_DIR` is `~/.<APP_SLUG>` and `KEY_ALIAS` is `<APP_SLUG>-internal` unless decided otherwise. `FLUTTER_VERSION` is the local `flutter --version` unless decided otherwise. `EMULATORS` lists the emulators of the services used (e.g. `auth,firestore`, plus `storage` if Storage is used). `render.py` validates the formats (`APP_SLUG` and `ENGINE_PACKAGE` must be Dart package names, `APP_ID` reverse-DNS, `FLUTTER_VERSION` x.y.z, `GITHUB_REPO` owner/name) and refuses empty values that a file uses.
 
 ## Files that must exist at the end
 
