@@ -1,4 +1,6 @@
 import json
+import shutil
+import subprocess
 import re
 import tempfile
 import unittest
@@ -50,6 +52,16 @@ class GenericTemplatesTest(unittest.TestCase):
         out = render(True)
         self.assertIn("packages/stokko_engine", (out / "docs" / "WORKFLOW.md").read_text())
         self.assertIn("packages/stokko_engine", (out / ".github" / "workflows" / "android-apk.yml").read_text())
+
+    @unittest.skipUnless(shutil.which("dart"), "dart not installed")
+    def test_rendered_dart_is_formatted(self):
+        for engine in (True, False):
+            out = render(engine)
+            result = subprocess.run(
+                ["dart", "format", "--output=none", "--set-exit-if-changed", str(out / "tool" / "check_layers.dart")],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, f"ENGINE={engine}: {result.stdout}{result.stderr}")
 
     def test_templates_have_no_domain_words(self):
         for folder in (GENERIC, GUIDED):

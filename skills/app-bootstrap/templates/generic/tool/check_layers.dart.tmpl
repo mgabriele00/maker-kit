@@ -70,8 +70,8 @@ final class _Rule {
 }
 
 bool _isRelative(String uri) => !uri.contains(':');
-
 {{#ENGINE}}
+
 bool _isFirebaseOrFlutter(String uri) =>
     uri.startsWith('package:flutter/') ||
     uri.startsWith('package:flutter_') ||
@@ -106,8 +106,8 @@ bool _isEngineForbidden(_Source s, String uri) {
   return _isRelative(uri) &&
       !s.resolveRelative(uri).startsWith('$_enginePath/');
 }
-{{/ENGINE}}
 
+{{/ENGINE}}
 bool _isDomainForbidden(_Source s, String uri) {
   if (uri == 'package:flutter/foundation.dart') {
     return false;
@@ -176,12 +176,15 @@ Iterable<File> _dartFiles(Directory directory) {
 ({int files, List<Violation> violations}) _scan(Directory root) {
   final rootUri = root.absolute.uri.normalizePath();
   final rootPath = rootUri.path;
-  final directories = [
 {{#ENGINE}}
+  final directories = [
     Directory.fromUri(rootUri.resolve('$_enginePath/')),
-{{/ENGINE}}
     Directory.fromUri(rootUri.resolve('$_featuresPath/')),
   ];
+{{/ENGINE}}
+{{^ENGINE}}
+  final directories = [Directory.fromUri(rootUri.resolve('$_featuresPath/'))];
+{{/ENGINE}}
   final violations = <Violation>[];
   var files = 0;
   for (final directory in directories) {
