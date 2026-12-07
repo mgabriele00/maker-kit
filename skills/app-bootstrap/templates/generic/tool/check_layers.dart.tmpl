@@ -1,0 +1,244 @@
+/// Checks the layer and import rules of {{APP_NAME}} (docs/ARCHITECTURE.md §1).
+///
+/// Usage: `dart run tool/check_layers.dart [--root <dir>]`
+/// (the default root is the current directory).
+///
+/// Exit code 0 means clean, 1 means violations (each printed as
+/// `path:line  rule  'uri'`), 64 means bad arguments.
+///
+/// Imports only `dart:` libraries so it runs without a `pubspec.yaml`.
+library;
+
+import 'dart:io';
+
+/// The package name of the app, as `flutter create` names it (T-001).
+const appPackage = '{{APP_SLUG}}';
+
+{{#ENGINE}}
+const _enginePath = 'packages/{{ENGINE_PACKAGE}}';
+{{/ENGINE}}
+const _featuresPath = 'lib/features';
+
+/// One import or export that breaks a rule.
+final class Violation {
+  /// Creates a violation of [rule] found in [path] at [line].
+  const Violation(this.path, this.line, this.rule, this.uri);
+
+  /// File path relative to the checked root.
+  final String path;
+
+  /// 1-based line of the directive.
+  final int line;
+
+  /// Name of the broken rule.
+  final String rule;
+
+  /// The offending URI.
+  final String uri;
+
+  @override
+  String toString() => "$path:$line  $rule  '$uri'";
+}
+
+/// A file being checked: where it is and what it imports.
+final class _Source {
+  const _Source(this.relativePath, this.fileUri, this.rootUri);
+
+  final String relativePath;
+  final Uri fileUri;
+  final Uri rootUri;
+
+  bool within(String directory) => relativePath.startsWith('$directory/');
+
+  /// The path of a relative [uri] from this file, relative to the root.
+  String resolveRelative(String uri) {
+    final resolved = fileUri.resolve(uri).normalizePath().path;
+    final root = rootUri.normalizePath().path;
+    return resolved.startsWith(root)
+        ? resolved.substring(root.length)
+        : '../$resolved';
+  }
+}
+
+/// A rule: where it applies and what it forbids.
+final class _Rule {
+  const _Rule(this.name, this.appliesTo, this.forbids);
+
+  final String name;
+  final bool Function(_Source source) appliesTo;
+  final bool Function(_Source source, String uri) forbids;
+}
+
+bool _isRelative(String uri) => !uri.contains(':');
+
+{{#ENGINE}}
+bool _isFirebaseOrFlutter(String uri) =>
+    uri.startsWith('package:flutter/') ||
+    uri.startsWith('package:flutter_') ||
+    uri.startsWith('package:firebase') ||
+    uri.startsWith('package:cloud_firestore/');
+{{/ENGINE}}
+
+final _dataOrPresentation = RegExp('^lib/features/[^/]+/(data|presentation)/');
+
+final _packageDataOrPresentation = RegExp(
+  '^package:$appPackage/features/[^/]+/(data|presentation)/',
+);
+
+{{#ENGINE}}
+bool _inEngine(_Source s) =>
+    s.within('$_enginePath/lib') ||
+    s.within('$_enginePath/test') ||
+    s.within('$_enginePath/bin') ||
+    s.within('$_enginePath/tool');
+
+bool _isEngineForbidden(_Source s, String uri) {
+  if (_isFirebaseOrFlutter(uri) ||
+      uri.startsWith('package:$appPackage/') ||
+      uri == 'dart:ui' ||
+      uri == 'dart:html') {
+    return true;
+  }
+  if (s.within('$_enginePath/lib') &&
+      (uri == 'dart:io' || uri == 'dart:isolate')) {
+    return true;
+  }
+  return _isRelative(uri) &&
+      !s.resolveRelative(uri).startsWith('$_enginePath/');
+}
+{{/ENGINE}}
+
+bool _isDomainForbidden(_Source s, String uri) {
+  if (uri == 'package:flutter/foundation.dart') {
+    return false;
+  }
+  if (uri.startsWith('package:flutter/') ||
+      uri.startsWith('package:firebase') ||
+      uri.startsWith('package:cloud_firestore/') ||
+      uri == 'dart:ui') {
+    return true;
+  }
+  if (_packageDataOrPresentation.hasMatch(uri)) {
+    return true;
+  }
+  return _isRelative(uri) &&
+      _dataOrPresentation.hasMatch(s.resolveRelative(uri));
+}
+
+final _domainFile = RegExp('^lib/features/[^/]+/domain/');
+
+/// The rules. Append new ones here (for example Firestore placement).
+final _rules = <_Rule>[
+{{#ENGINE}}
+  const _Rule('engine-purity', _inEngine, _isEngineForbidden),
+{{/ENGINE}}
+  _Rule(
+    'domain-isolation',
+    (s) => _domainFile.hasMatch(s.relativePath),
+    _isDomainForbidden,
+  ),
+];
+
+final _directive = RegExp(r'^[ \t]*(?:import|export)\s[^;]*;', multiLine: true);
+final _quoted = RegExp('''(?:'([^']*)'|"([^"]*)")''');
+
+/// Finds every `import`/`export` directive of [source].
+///
+/// Returns the 1-based line of each and every quoted URI in it, which also
+/// covers conditional imports. Directives inside `//` comments are ignored.
+List<({int line, List<String> uris})> parseDirectives(String source) {
+  return [
+    for (final match in _directive.allMatches(source))
+      (
+        line: '\n'.allMatches(source.substring(0, match.start)).length + 1,
+        uris: [
+          for (final quoted in _quoted.allMatches(match.group(0)!))
+            (quoted.group(1) ?? quoted.group(2))!,
+        ],
+      ),
+  ];
+}
+
+bool _skipped(String path) =>
+    path.contains('/.dart_tool/') || path.contains('/build/');
+
+Iterable<File> _dartFiles(Directory directory) {
+  if (!directory.existsSync()) {
+    return const [];
+  }
+  return directory
+      .listSync(recursive: true, followLinks: false)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.dart') && !_skipped(f.path));
+}
+
+/// Number of files and violations found under [root].
+({int files, List<Violation> violations}) _scan(Directory root) {
+  final rootUri = root.absolute.uri.normalizePath();
+  final rootPath = rootUri.path;
+  final directories = [
+{{#ENGINE}}
+    Directory.fromUri(rootUri.resolve('$_enginePath/')),
+{{/ENGINE}}
+    Directory.fromUri(rootUri.resolve('$_featuresPath/')),
+  ];
+  final violations = <Violation>[];
+  var files = 0;
+  for (final directory in directories) {
+    for (final file in _dartFiles(directory)) {
+      final fileUri = file.absolute.uri.normalizePath();
+      final source = _Source(
+        fileUri.path.substring(rootPath.length),
+        fileUri,
+        rootUri,
+      );
+      final rules = _rules.where((r) => r.appliesTo(source)).toList();
+      if (rules.isEmpty) {
+        continue;
+      }
+      files++;
+      for (final directive in parseDirectives(file.readAsStringSync())) {
+        for (final uri in directive.uris) {
+          for (final rule in rules) {
+            if (rule.forbids(source, uri)) {
+              violations.add(
+                Violation(source.relativePath, directive.line, rule.name, uri),
+              );
+            }
+          }
+        }
+      }
+    }
+  }
+  violations.sort((a, b) {
+    final byPath = a.path.compareTo(b.path);
+    return byPath != 0 ? byPath : a.line.compareTo(b.line);
+  });
+  return (files: files, violations: violations);
+}
+
+/// Entry point: see the library documentation.
+Future<void> main(List<String> args) async {
+  var rootPath = '.';
+  if (args.length == 2 && args.first == '--root') {
+    rootPath = args[1];
+  } else if (args.isNotEmpty) {
+    stderr.writeln('Usage: dart run tool/check_layers.dart [--root <dir>]');
+    exitCode = 64;
+    return;
+  }
+  final root = Directory(rootPath);
+  if (!root.existsSync()) {
+    stderr.writeln('check_layers: no such directory: $rootPath');
+    exitCode = 64;
+    return;
+  }
+  final result = _scan(root);
+  if (result.violations.isEmpty) {
+    stdout.writeln('check_layers: OK (${result.files} files checked)');
+    return;
+  }
+  result.violations.forEach(stderr.writeln);
+  stderr.writeln('check_layers: ${result.violations.length} violation(s)');
+  exitCode = 1;
+}

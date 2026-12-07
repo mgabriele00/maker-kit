@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "enableAllProjectMcpServers": true,
+  "extraKnownMarketplaces": {
+    "maker-kit": {
+      "source": {
+        "source": "github",
+        "repo": "mgabriele00/maker-kit"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "maker-kit@maker-kit": true
+  },
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": [
+      "Bash(flutter:*)",
+      "Bash(dart:*)",
+      "Bash(flutterfire configure:*)",
+      "Bash(firebase emulators:*)",
+      "Bash(firebase deploy --only firestore:rules*)",
+      "Bash(firebase deploy --only firestore:indexes*)",
+      "Bash(firebase deploy --only storage*)",
+      "Bash(npm --prefix test_rules:*)",
+      "Bash(npm install --prefix test_rules:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git switch:*)",
+      "Bash(git checkout:*)",
+      "Bash(git branch:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git stash:*)",
+      "Bash(rg:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(mkdir:*)",
+      "Bash(xcrun simctl list:*)",
+      "Bash(git push origin main)",
+      "Bash(git pull --ff-only origin main)",
+      "Bash(gh run list:*)",
+      "Bash(gh run view:*)",
+      "Bash(gh run watch:*)",
+      "mcp__dart__*",
+      "mcp__plugin_firebase_firebase__firebase_get_environment",
+      "mcp__plugin_firebase_firebase__firebase_get_project",
+      "mcp__plugin_firebase_firebase__firebase_list_apps",
+      "mcp__plugin_firebase_firebase__firebase_get_sdk_config",
+      "mcp__plugin_firebase_firebase__firebase_get_security_rules"
+    ],
+    "deny": [
+      "Bash(git push)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push origin --delete*)",
+      "Bash(gh secret:*)",
+      "Bash(firebase projects:create:*)",
+      "Bash(firebase deploy)",
+      "Bash(firebase deploy --only hosting*)",
+      "Bash(firebase deploy --only functions*)",
+      "mcp__plugin_firebase_firebase__firebase_create_project",
+      "mcp__plugin_firebase_firebase__firebase_create_app",
+      "Read(./.env*)",
+      "Bash(firebase apps:create*)",
+      "Bash(firebase firestore:databases:create*)"
+    ]
+  }
+}

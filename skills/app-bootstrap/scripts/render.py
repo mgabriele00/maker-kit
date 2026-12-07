@@ -41,6 +41,8 @@ def render_text(text: str, vars: dict, flags: dict) -> str:
         if flag not in flags:
             raise RenderError(f"unknown flag {flag}")
         keep = bool(flags[flag]) if kind == "#" else not flags[flag]
+        if body.startswith("\n"):
+            body = body[1:]  # opening tag alone on its line
         return render_text(body, vars, flags) if keep else ""
 
     previous = None

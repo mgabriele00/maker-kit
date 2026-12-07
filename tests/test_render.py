@@ -25,6 +25,11 @@ class RenderTextTest(unittest.TestCase):
         text = "a\n{{#ENGINE}}engine {{NOT_SET}}\n{{/ENGINE}}b\n"
         self.assertEqual(render_text(text, {}, {"ENGINE": False}), "a\nb\n")
 
+    def test_standalone_block_lines_leave_no_blank_lines(self):
+        text = "a\n{{#ENGINE}}\n  engine\n{{/ENGINE}}\nb\n"
+        self.assertEqual(render_text(text, {}, {"ENGINE": True}), "a\n  engine\nb\n")
+        self.assertEqual(render_text(text, {}, {"ENGINE": False}), "a\nb\n")
+
     def test_inverted_block(self):
         text = "{{^ENGINE}}domain{{/ENGINE}}{{#ENGINE}}engine{{/ENGINE}}"
         self.assertEqual(render_text(text, {}, {"ENGINE": False}), "domain")

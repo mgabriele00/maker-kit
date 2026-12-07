@@ -1,0 +1,146 @@
+# {{APP_NAME}} — Agentic development workflow
+
+How tasks go from `todo` to `done`. Driven by **`/maker-kit:build`** from the `maker-kit` Claude Code plugin (declared in `.claude/settings.json`). Later epics are planned with **`/maker-kit:plan-epic`**.
+
+## 1. Roles
+
+| Role | Who | Model | Writes |
+|---|---|---|---|
+| **Planner** | subagent `maker-kit:planner`, fresh for every task | Opus | only `docs/plans/T-xxx.md` |
+| **Implementer** | the main session running `/maker-kit:build` | Sonnet | code, tests, docs touched by the task, `docs/tasks/INDEX.md` |
+| **Reviewer** | subagent `maker-kit:reviewer`, fresh for every review round | Opus | only `docs/reviews/T-xxx.md` |
+| **Owner** | the human | — | approves end of epic, unblocks, decides scope |
+
+Fresh subagents mean the planner and the reviewer never inherit the implementer's assumptions: they read the repo and the docs themselves.
+
+## 2. Task states
+
+```
+todo ──plan──▶ planned ──implement──▶ in_progress ──submit──▶ in_review ──approve──▶ done
+                                          ▲                       │
+                                          └──── changes (≤ 3 rounds) ┘──3rd rejection──▶ escalated ⏹ (loop stops)
+```
+
+- Status lives **only** in [tasks/INDEX.md](tasks/INDEX.md). The command updates it at every transition.
+- A task is **eligible** when it is `todo` (or resumable: `planned`, `in_progress`, `in_review`) and every `depends_on` task is `done`.
+- A task depending on a `blocked` task is skipped and listed in the final report as "waiting on T-xxx".
+- `blocked` needs a reason in the Notes column (`needs owner: enable Blaze`, …).
+- `escalated` means the implementer–reviewer loop hit its limit (§3 step 8). **While any task is `escalated`, `/maker-kit:build` does nothing but repeat the escalation report**: only the owner moves the task out of `escalated`.
+
+## 3. The loop (one task)
+
+1. **Select** the task: the argument of `/maker-kit:build` if given (`T-012`), otherwise the resumable task if any, otherwise the first eligible `todo` in INDEX order.
+2. **Plan**: if `docs/plans/T-xxx.md` does not exist or is marked `stale`, launch `maker-kit:planner` with the task id. It writes the plan; the task becomes `planned`.
+3. **Implement**: status `in_progress`. Record the base commit in the plan's "Implementation log" section. Follow the plan step by step, test-first for engine and domain code. Deviations from the plan are allowed only if needed and must be logged with the reason.
+4. **Self-check**: run the full check suite (§5). Do not submit with failing checks.
+5. **Review**: status `in_review`. Launch a **new** `maker-kit:reviewer` with task id, round number and base commit. It runs the checks itself, reviews the diff, and appends a round to `docs/reviews/T-xxx.md` ending with `VERDICT: APPROVED` or `VERDICT: CHANGES_REQUESTED`.
+6. **Changes requested**: fix every `blocker` and `major` finding (and `minor` unless clearly not worth it, logging why), re-run §5, go back to 5 with round + 1. **Max 3 rounds.**
+7. **Approved**: status `done`, commit (§6), `git push origin main`: the push triggers the **Android APK** workflow (docs/CI.md), so every completed task yields an installable APK. Next task.
+8. **Third rejection → stop everything.** The implementer–reviewer loop has a hard limit of **3 review rounds**. After the third `CHANGES_REQUESTED`:
+   - the work is preserved on the local branch `escalated/T-xxx` (committed as WIP), `main` is reset to the base commit (the work was never pushed);
+   - the task becomes `escalated` in INDEX (local commit `chore(T-xxx): escalate to owner`, **not pushed**: no pointless CI run);
+   - **the whole loop stops**: no other task is started, even independent ones;
+   - the implementer prints the **escalation report** (§7b) and waits for the owner.
+
+   The owner and the agent then decide together, for example: continue on the WIP for one more round with the owner's guidance, re-plan from scratch (plan marked `stale`), change or split the task, or skip it (`blocked`) and continue with other tasks. The owner's decision is written in the task's Notes column before `/maker-kit:build` runs again.
+
+## 4. Plan and review files
+
+### `docs/plans/T-xxx.md` (written by the planner)
+
+```
+# Plan T-xxx — <title>
+Status: ready | stale
+## Context            what exists, what the task touches, BRs involved (quoted ids)
+## Design             entities, use cases, cubits, widgets, data paths; decisions and why
+## Files              create/modify list with one line each
+## Steps              numbered, each small and verifiable, tests first where applicable
+## Test plan          test cases mapped to each acceptance criterion and BR
+## Risks and checks   edge cases, offline, rounding, accessibility, l10n keys to add
+## Out of scope       what the implementer must not do
+## Implementation log (filled by the implementer: base commit, deviations, notes)
+```
+
+### `docs/reviews/T-xxx.md` (written by the reviewer, one section per round)
+
+```
+## Round N — <date> — base <sha>
+### Checks run         command → result
+### Acceptance criteria  each AC → met / not met (evidence)
+### Findings           F1 [blocker|major|minor] file:line — problem — required change
+### Verdict
+VERDICT: APPROVED | CHANGES_REQUESTED
+```
+
+## 5. Check suite
+
+Run from the repo root (also listed in AGENTS.md):
+
+```bash
+dart run build_runner build -d
+dart format --output=none --set-exit-if-changed .
+flutter analyze
+dart run tool/check_layers.dart
+flutter test --coverage
+{{#ENGINE}}
+(cd packages/{{ENGINE_PACKAGE}} && dart test --coverage=coverage && dart run coverage:format_coverage --lcov -i coverage -o coverage/lcov.info --report-on=lib --check-ignore)
+{{/ENGINE}}
+# when rules or data paths change:
+firebase emulators:exec --only auth,firestore,storage "npm --prefix test_rules test"
+```
+
+`--check-ignore` makes the coverage report honour `// coverage:ignore-file`, which generated files (`*.freezed.dart`) carry; hand-written code never uses `coverage:ignore`.
+
+Before T-001 exists, only the commands that apply are run.
+
+## Definition of Done
+
+A task is done only when **all** hold:
+
+1. Every acceptance criterion of the task is met, with evidence (test or reviewer verification).
+2. `dart format`, `flutter analyze` (zero issues) and `tool/check_layers.dart` are clean.
+3. All tests pass. Coverage: {{#ENGINE}}**100%** of `packages/{{ENGINE_PACKAGE}}/lib`; {{/ENGINE}}**≥ 90%** of each touched `domain/` and `presentation/cubit/` folder.
+4. Every new page has widget tests (each state renders, main interactions, semantics labels); new design-system components have light/dark goldens.
+5. Every business rule touched is cited by id in tests (`test('BR-xx.y ...')`) and implemented {{#ENGINE}}in the engine package{{/ENGINE}}{{^ENGINE}}in `domain/` entities and services{{/ENGINE}}, not in Cubits or widgets.
+6. Names follow [GLOSSARY.md](../GLOSSARY.md) exactly (code names in code, UI terms in UI strings).
+7. No user-visible string outside ARB files (`lib/l10n/app_{{UI_LOCALE}}.arb`); copy follows the UI_UX copywriting rules.
+8. UI follows [UI_UX.md](UI_UX.md): tokens only (no raw colours/sizes), components from the design system, targets ≥ 48 dp, AA contrast, empty/loading/error states.
+9. Layers respected (ARCHITECTURE §1, §5, §6, checked by `tool/check_layers.dart`); Firestore accessed only in `data/` and `core/firebase`; the write invariants listed in AGENTS.md respected.
+10. Docs updated in the same commit when behaviour, data model or rules change (DOMAIN_RULES, DATA_MODEL, GLOSSARY, UI_UX, ADR if it meets the bar).
+11. No untracked `TODO` (every TODO cites a task id), no commented-out code, no `print`, no secrets.
+12. Security rules: until the pre-production epic the **ownership-only** rules (AGENTS.md) are intended; do not add validation rules (that is PRE-PROD) but do not open them further either. Rule tests run when a task touches `firestore.rules`/`storage.rules` or adds a top-level collection.
+
+## 6. Git
+
+- Work happens directly on **`main`**: one commit per approved task, pushed immediately. There are no epic branches (they would duplicate CI runs). The epic's state is tracked in INDEX.md, and the end-of-epic approval is the owner's sign-off there.
+- **One commit per approved task**, containing code, tests, docs, the plan and the review:
+  `feat(T-xxx): <title>` (or `chore`/`fix`/`docs` when more accurate), body = 2–5 lines of what changed + `Refs: BR-…`, plus the attribution trailer required by the session.
+- After every approved task (and after a blocked marker or a CI fix), `git push origin main` (plain push; never `--force`). Escalation commits and `escalated/*` branches stay local.
+- If a push is rejected (remote ahead), stop the loop and report: the owner decides. Never force, never rewrite pushed history; the reset of step 8 (§3) only discards local, never-pushed work.
+- Every push runs CI (docs/CI.md). A red CI run on `main` is a regression: the next loop iteration fixes it first, as a `fix(T-xxx)` commit for the task that broke it.
+
+## 7. End of epic
+
+When no eligible task remains:
+
+1. If every task is `done`: run the full check suite once more, update INDEX epic status to `awaiting owner approval`.
+2. Print the **epic report**: done tasks (count, commits), blocked tasks with reasons, tasks waiting on blocked ones, owner-only actions, notable deviations, suggested follow-ups.
+3. **Stop.** Do not plan or create tasks for the next epic. The owner approves; then `/maker-kit:plan-epic` (an interview with `grill-with-docs`) revises [ROADMAP.md](ROADMAP.md) and creates the next epic's tasks.
+
+## 7b. Escalation report
+
+Printed when the loop stops on an escalated task (and again at every `/maker-kit:build` run while it stays `escalated`):
+
+- task, title, base commit, WIP branch `escalated/T-xxx`;
+- for each of the 3 rounds: the reviewer's blocker/major findings in one line each, and what the implementer changed in response;
+- **the sticking point**: findings that persisted or reappeared across rounds, and the implementer's honest diagnosis (plan wrong? rule ambiguous? task too big? reviewer and plan in conflict?);
+- check suite status on the WIP branch;
+- the options above, with the implementer's recommendation and its cost.
+
+## 8. Resuming
+
+All state is on disk (INDEX, plans, reviews, git). If a session is interrupted, run `/maker-kit:build` again: it resumes the task in `planned`/`in_progress`/`in_review` (checking `git status` and the plan's implementation log) before picking new ones.
+
+## 9. Owner-only actions
+
+Agents never: create or delete Firebase projects, change billing or Blaze, create store listings or signing keys, set repository secrets, push anything other than `main` after an approved task, deploy anything other than Firestore/Storage **rules** and **indexes** to `{{FIREBASE_PROJECT}}`. When a task needs one of these, it is `blocked` with `needs owner: <action>` and the loop continues.

@@ -1,0 +1,10 @@
+@AGENTS.md
+
+## Claude Code specifics
+
+- This project uses the **maker-kit** plugin (declared in `.claude/settings.json`; install it if Claude Code asks).
+- Build tasks with **`/maker-kit:build`** (optionally `/maker-kit:build T-012`, `--only T-012`, `--dry-run`). It follows [docs/WORKFLOW.md](docs/WORKFLOW.md): `maker-kit:planner` (Opus) plans, the main session (Sonnet) implements, `maker-kit:reviewer` (Opus) reviews, until the epic ends. Max 3 review rounds per task: on the third rejection everything stops and the owner decides.
+- After the owner approves an epic, plan the next one with **`/maker-kit:plan-epic`**.
+- MCP: `dart` (from `.mcp.json`) for analyze/test/pub/runtime inspection; the Firebase MCP plugin for read-only checks on project `{{FIREBASE_PROJECT}}` (deploy only rules and indexes).
+- Permissions are pre-approved in `.claude/settings.json` for Flutter/Dart/emulator/git-local commands; `git push origin main` is allowed for `/maker-kit:build` after each approved task (never force). Every push builds an APK in GitHub Actions (docs/CI.md).
+- For domain or design changes outside a task, use `/maker-kit:grill-with-docs` and update GLOSSARY.md and docs/adr as decisions are made.
