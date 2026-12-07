@@ -9,7 +9,7 @@ Prints one finding per line as `path:line  rule  detail`. Rules:
   adr          ADR-nnnn cited but no docs/adr/nnnn-*.md
   task         INDEX row problems: missing file, id mismatch, unknown or cyclic dependency
   placeholder  template placeholder {{NAME}} left in a file
-  fill         `<!-- fill` guidance comment left in a document
+  fill         `<!-- fill` guidance comment or `<App name>` left in a document
 
 Exit codes: 0 clean, 1 findings, 64 bad usage.
 """
@@ -32,7 +32,7 @@ _BR_HEADING = re.compile(r"^#{2,6}\s+BR-(\d+)\b", re.M)
 _BR_ITEM = re.compile(r"\*\*BR-(\d+\.\d+[a-z]?)\*\*")
 _ADR = re.compile(r"\bADR-(\d{4})\b")
 _PLACEHOLDER = re.compile(r"(?<!\$)\{\{\s*[#^/]?[A-Z][A-Z0-9_]*\s*\}\}")
-_FILL = re.compile(r"<!--\s*fill\b")
+_FILL = re.compile(r"<!--\s*fill\b|<App name>")
 _ROW = re.compile(r"^\|\s*\[(T-\d+)\]\(([^)]+)\)\s*\|[^|]*\|([^|]*)\|")
 _TASK_ID = re.compile(r"T-\d+")
 _FRONT_ID = re.compile(r"^id:\s*(T-\d+)\s*$", re.M)
@@ -101,7 +101,7 @@ def _check_markdown(root: Path, path: Path, text: str, rules: set[str], adrs: se
             if match.group(1) not in adrs:
                 found.append(Finding(relative, number, "adr", match.group(0)))
         if _FILL.search(line):
-            found.append(Finding(relative, number, "fill", "guidance comment left in the document"))
+            found.append(Finding(relative, number, "fill", "template guidance left in the document"))
     return found
 
 

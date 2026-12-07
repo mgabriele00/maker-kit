@@ -94,5 +94,9 @@ class CheckDocsTest(unittest.TestCase):
         self.assertEqual([(f.rule, f.line) for f in check(self.root)], [("fill", 2)])
 
 
+    def test_app_name_placeholder_leftover(self):
+        write(self.root, {"docs/PRODUCT.md": "# <App name> — Product\n"})
+        self.assertEqual([(f.rule, f.line) for f in check(self.root)], [("fill", 1)])
+
 if __name__ == "__main__":
     unittest.main()
