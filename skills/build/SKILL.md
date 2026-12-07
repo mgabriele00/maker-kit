@@ -20,6 +20,7 @@ Arguments: `$ARGUMENTS`
 ## 0. Preflight (once per run)
 
 0. If `AGENTS.md`, `docs/WORKFLOW.md` or `docs/tasks/INDEX.md` is missing, print `Not a maker-kit project: run /maker-kit:app-bootstrap <brief> first.` and stop.
+   If `.maker-kit.json` exists and any of its `phases` other than `handoff` is not `done`, print `Bootstrap incomplete: re-run /maker-kit:app-bootstrap to resume.` and stop (projects without that file are not checked).
 1. Read `AGENTS.md`, `docs/WORKFLOW.md`, `docs/tasks/INDEX.md`. Skim GLOSSARY.md; you will consult the other docs as each plan points to them.
 2. If any task in INDEX is `escalated`: print the escalation report again (docs/WORKFLOW.md §7b, from `docs/reviews/T-xxx.md`, the plan and branch `escalated/T-xxx`), remind the owner that only they can move it out of `escalated`, and **stop**. Exception: the owner's latest instruction in this conversation explicitly says how to proceed with that task: then apply it (update the Notes column with the decision) and continue.
 3. `git status --porcelain`. If the tree is dirty and no task is `planned`/`in_progress`/`in_review`, stop and report: you never build on top of unknown changes.

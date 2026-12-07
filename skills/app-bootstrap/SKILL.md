@@ -22,7 +22,7 @@ Bundled files:
 
 ## Resume first
 
-If `.maker-kit.json` exists, read it and continue from the first phase that is not `done` (and, inside setup, from the first step not `done`). Never overwrite a file produced by a phase marked `done`. Update `.maker-kit.json` at the end of every phase and every setup step, so an interrupted session can resume. If the folder already holds an unrelated project (a `pubspec.yaml`, `AGENTS.md` or `.git` with history and no `.maker-kit.json`), stop and ask.
+If `.maker-kit.json` exists, read it and continue from the first phase that is not `done` (and, inside setup, from the first step not `done`). Never overwrite a file produced by a phase marked `done`; completing the remaining fill markers of such a file is allowed (phase 5 does it). Update `.maker-kit.json` at the end of every phase and every setup step, so an interrupted session can resume. If the folder already holds an unrelated project (a `pubspec.yaml`, `AGENTS.md` or `.git` with history and no `.maker-kit.json`), stop and ask.
 
 ## Phase 1 — Brief
 
@@ -33,13 +33,15 @@ If `.maker-kit.json` exists, read it and continue from the first phase that is n
 ## Phase 2 — Interview
 
 1. Run the `grill-with-docs` interview on the brief. `maker-kit:grill-with-docs` is user-only, so do what it does: invoke the Skill tool twice, for `maker-kit:grilling` and `maker-kit:domain-modeling`, with the brief summary and the brief path as the plan to grill. `grilling` runs rounds of numbered questions with recommendations; `domain-modeling` writes GLOSSARY.md and ADRs as terms and decisions settle. Follow those skills exactly.
+On resume, read `docs/interview/V0.md`, GLOSSARY.md and the ADRs first and continue from the open frontier: never re-ask a logged decision.
+
 2. Keep a decision log in `docs/interview/V0.md`: after each answered round append `Qn — <title>: <decision>` lines (the owner's words when they add something). This file survives context compaction; re-read it if the conversation was summarised.
 3. When the frontier is empty, compare the decisions with the topics of outcomes.md. For each topic not decided, run another `maker-kit:grilling` round on just those topics. Facts you can look up yourself (local Flutter version, `gh auth status`, `firebase projects:list`, whether a Firebase project id is free) you look up; decisions you ask.
 4. The interview ends only when the owner confirms the shared understanding. Then fill `.maker-kit.json` `vars` and `flags` from the decisions (defaults in outcomes.md) and mark `phases.interview = done`.
 
 ## Phase 3 — Brand
 
-Invoke the Skill tool with `maker-kit:brand-design`. Its first step writes UI_UX §2: before invoking it, copy `${CLAUDE_SKILL_DIR}/templates/guided/docs/UI_UX.md` to `docs/UI_UX.md` if it does not exist. Mark `phases.brand = done` when the owner has chosen and the contrast check passes.
+Invoke the Skill tool with `maker-kit:brand-design`. It writes UI_UX §2: before invoking it, copy `${CLAUDE_SKILL_DIR}/templates/guided/docs/UI_UX.md` to `docs/UI_UX.md` if it does not exist. Mark `phases.brand = done` when the owner has chosen and the contrast check passes.
 
 ## Phase 4 — Setup (outward actions, each confirmed)
 
@@ -70,8 +72,8 @@ Mark `phases.setup = done` when every step is `done` or recorded as an owner act
 
 1. Render the generic files:
    `python3 ${CLAUDE_SKILL_DIR}/scripts/render.py --templates ${CLAUDE_SKILL_DIR}/templates/generic --state .maker-kit.json --out .`
-   It refuses to overwrite: if a file exists because a previous run produced it, compare and re-run with `--force` only for files this phase owns.
-2. For each guided template (`${CLAUDE_SKILL_DIR}/templates/guided/**`, except `docs/adr/0000-template.md`, which is only a reference) that does not exist yet in the project, copy it, then replace every `<!-- fill T:topic: guidance -->` with content built from the interview log, GLOSSARY, ADRs and the brief, following the guidance; replace `<App name>` with `APP_NAME`; keep the stack-level text unless a decision contradicts it (then change it and say so in the hand-off). GLOSSARY.md and ADRs already written during the interview are kept and completed, not rewritten.
+   On resume add `--skip-existing` (only missing files are rendered; existing ones, possibly edited by the owner, are kept and listed). `--force` only on the owner's explicit request. If it reports invalid vars, fix `.maker-kit.json` (asking the owner when the value is a decision) and re-run.
+2. Copy each guided template (`${CLAUDE_SKILL_DIR}/templates/guided/**`, except `docs/adr/0000-template.md`, which is only a reference) that does not exist yet in the project. Then fill every remaining fill marker in every guided file, including those copied earlier (UI_UX §1 and §3–8 after brand-design wrote §2): replace each `<!-- fill T:topic: guidance -->` with content built from the interview log, GLOSSARY, ADRs and the brief, following the guidance; replace `<App name>`, `<root collection>`, `<locale>`, `<engine>` with the decided values; keep the stack-level text unless a decision contradicts it (then change it and say so in the hand-off). GLOSSARY.md and ADRs already written during the interview are kept and completed, not rewritten.
 3. Write `docs/DOMAIN_RULES.md` with numbered rules for every behaviour the interview settled. Precision matters more than length: the planner and reviewer test against these rules.
 4. Write the ADR for the security-rules stance (`T:rules`) if domain-modeling did not.
 5. Mark `phases.docs = done`.
@@ -80,7 +82,7 @@ Mark `phases.setup = done` when every step is `done` or recorded as an owner act
 
 1. Invoke the Skill tool with `maker-kit:task-format` and follow it.
 2. Fill `docs/ROADMAP.md` (V0 current, PRE-PROD, later epics as goals only).
-3. Write every V0 task file and `docs/tasks/INDEX.md` (epic V0 `in_progress`). Every BR of DOMAIN_RULES is cited by at least one task; every V0 scope item of PRODUCT §5 is covered by a task.
+3. Write every V0 task file and `docs/tasks/INDEX.md` (epic V0 `in_progress`). If `setup.secrets` is not `done`, T-001's Notes and INDEX Notes say `needs owner: set the CI signing secrets (docs/CI.md)`, so the loop blocks T-001 instead of trying to fix a red CI it cannot fix. Every BR of DOMAIN_RULES is cited by at least one task; every V0 scope item of PRODUCT §5 is covered by a task.
 4. Mark `phases.tasks = done`.
 
 ## Phase 7 — Check and first push
@@ -88,7 +90,7 @@ Mark `phases.setup = done` when every step is `done` or recorded as an owner act
 1. `python3 ${CLAUDE_SKILL_DIR}/scripts/check_docs.py` → must print 0 findings. Fix the documents (not the checker) until it does.
 2. Verify every file listed in outcomes.md "Files that must exist" exists, and `.claude/settings.json` parses.
 3. With the owner's yes: `firebase deploy --only firestore:rules,firestore:indexes --project <FIREBASE_PROJECT>` (`setup.rules_deployed`).
-4. `git add -A`, check `git status` shows no secrets (`*.jks`, `key.properties`, `.env*`), commit `docs: bootstrap <APP_NAME> (product, rules, architecture, UI/UX, V0 tasks, CI)` with the attribution lines this session requires, and with the owner's yes `git push -u origin main`. The CI run skips the build until T-001 creates the Flutter project.
+4. `git add -A`, check `git status` shows no secrets (`*.jks`, `key.properties`, `.env*`) and ask the owner whether the brief file may be committed (it may be confidential; otherwise add it to `.gitignore`), commit `docs: bootstrap <APP_NAME> (product, rules, architecture, UI/UX, V0 tasks, CI)` with the attribution lines this session requires, and with the owner's yes `git push -u origin main`. The CI run skips the build until T-001 creates the Flutter project.
 5. Mark `phases.check = done`.
 
 ## Phase 8 — Hand-off

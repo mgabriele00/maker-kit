@@ -39,5 +39,20 @@ class SkillReferencesTest(unittest.TestCase):
             self.assertIn("disable-model-invocation: true", front, name)
 
 
+class WorkflowSafetyNetsTest(unittest.TestCase):
+    def read(self, name):
+        return (SKILLS / name / "SKILL.md").read_text()
+
+    def test_build_refuses_half_bootstrapped_project(self):
+        self.assertIn("Bootstrap incomplete: re-run /maker-kit:app-bootstrap to resume.", self.read("build"))
+
+    def test_bootstrap_resume_rules(self):
+        text = self.read("app-bootstrap")
+        self.assertIn("--skip-existing", text)
+        self.assertIn("never re-ask a logged decision", text)
+        self.assertIn("every remaining fill marker in every guided file", text)
+        self.assertIn("needs owner: set the CI signing secrets", text)
+
+
 if __name__ == "__main__":
     unittest.main()
