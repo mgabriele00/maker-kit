@@ -23,7 +23,7 @@ All CI builds are signed with the **internal keystore** (not the per-runner debu
 
 | Item | Where |
 |---|---|
-| Keystore | `{{KEYSTORE_DIR}}/{{KEY_ALIAS}}.jks` on the owner's Mac (alias `{{KEY_ALIAS}}`, RSA 4096, PKCS12). **Never committed.** Back it up in a password manager: losing it means testers must uninstall once. |
+| Keystore | `{{KEYSTORE_DIR}}/{{KEY_ALIAS}}.jks` on the owner's machine (alias `{{KEY_ALIAS}}`, RSA 4096, PKCS12). **Never committed.** Back it up in a password manager: losing it means testers must uninstall once. |
 | Passwords | `{{KEYSTORE_DIR}}/key.properties` (mode 600) |
 | CI copies | repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` |
 

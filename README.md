@@ -2,20 +2,35 @@
 
 A Claude Code plugin that turns a product brief into a **Flutter + Firebase** app built by an autonomous agent loop: an Opus planner writes each task's plan, a Sonnet session implements it, a fresh Opus reviewer reviews it (at most 3 rounds, then the owner decides), and every approved task is one commit pushed to `main`, which builds a signed APK in GitHub Actions.
 
-It packages the method used to build Stokko: a relentless interview that writes the glossary and ADRs as it goes, a brand chosen from visual proposals, a full documentation set the agents follow, detailed tasks per epic, and the build loop.
+It packages a complete way of working: a relentless interview that writes the glossary and ADRs as it goes, a brand chosen from visual proposals, a full documentation set the agents follow, detailed tasks per epic, and the build loop.
+
+## Requirements
+
+Works on macOS, Linux and Windows (Windows: run Claude Code inside WSL, or with Git Bash, because the bootstrap and the CI helpers use POSIX shell commands).
+
+| Needed | For |
+|---|---|
+| [Claude Code](https://claude.com/claude-code) | the plugin host |
+| `git` and the GitHub CLI `gh` (logged in: `gh auth login`) | the repo, pushes, CI status |
+| Python 3.9+ | `render.py`, `check_docs.py`, `contrast_check.py` |
+| Flutter SDK (version pinned in `.maker-kit.json`) and the Dart SDK that ships with it | the app, built by the loop |
+| Firebase CLI (`firebase`, logged in) and `flutterfire_cli` | project, database and app registration |
+| A JDK with `keytool`, and `openssl` | the internal signing keystore |
+
+iOS apps can be registered and developed from any OS, but building and running them needs macOS and Xcode. The CI workflow builds an Android APK.
 
 ## Install
 
-Once per Mac (the repo is private: Claude Code uses your git credentials):
+In Claude Code, once per machine:
 
 ```
 /plugin marketplace add mgabriele00/maker-kit
 /plugin install maker-kit@maker-kit
 ```
 
-If the install fails on authentication: `gh auth login && gh auth setup-git`, and set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` if your SSH has no GitHub key.
+If a clone fails on authentication: `gh auth login && gh auth setup-git`, and set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` if your SSH has no GitHub key.
 
-Projects created with maker-kit declare the plugin in `.claude/settings.json`, so Claude Code offers to install it when you open them on another Mac.
+Projects created with maker-kit declare the plugin in `.claude/settings.json`, so Claude Code offers to install it when anyone opens them on another machine.
 
 ## Use
 

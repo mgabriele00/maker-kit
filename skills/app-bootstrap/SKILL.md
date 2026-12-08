@@ -26,7 +26,7 @@ If `.maker-kit.json` exists, read it and continue from the first phase that is n
 
 ## Phase 1 — Brief
 
-1. Read the brief completely (docx: the `anthropic-skills:docx` skill or `textutil -convert txt -stdout <file>`; pdf: the `anthropic-skills:pdf` skill; md: read).
+1. Read the brief completely (docx: the `anthropic-skills:docx` skill or `pandoc <file> -t plain` / `textutil -convert txt -stdout <file>` (macOS) when available; pdf: the `anthropic-skills:pdf` skill; md: read).
 2. `git init -b main` if there is no repository. Create `.maker-kit.json` from the template in outcomes.md with `brief` set.
 3. Play the brief back in ≤ 12 lines: what, for whom, why now, the riskiest assumptions. Mark `phases.brief = done`.
 

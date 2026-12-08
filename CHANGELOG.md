@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- README is product-neutral and lists requirements for macOS, Linux and Windows (WSL/Git Bash); templates no longer say "Mac".
+
 ## 0.1.1 — 2026-12-07
 
 - The build loop may register the app's own Android/iOS apps with `flutterfire configure` (non-interactive flags in T-001); creating Firebase projects stays with the owner.
