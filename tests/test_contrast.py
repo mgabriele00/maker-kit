@@ -35,12 +35,6 @@ class ContrastTest(unittest.TestCase):
     def test_no_table_is_an_error(self):
         self.assertEqual(check_tables("# nothing"), ["no colour token table found"])
 
-    def test_stokko_tokens_pass(self):
-        stokko = Path(__file__).resolve().parents[2] / "stokko" / "docs" / "UI_UX.md"
-        if not stokko.exists():
-            self.skipTest("Stokko repo not next to maker-kit")
-        self.assertEqual(check_tables(stokko.read_text()), [])
-
 
 if __name__ == "__main__":
     unittest.main()

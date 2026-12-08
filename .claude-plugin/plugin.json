@@ -1,6 +1,6 @@
 {
   "name": "maker-kit",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Brief to Flutter + Firebase project, then an autonomous plan / implement / review loop (Opus plans, Sonnet implements, Opus reviews).",
   "author": { "name": "Gabriele" },
   "license": "UNLICENSED",

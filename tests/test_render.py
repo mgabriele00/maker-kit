@@ -8,13 +8,13 @@ from render import RenderError, render_text, render_tree, validate_vars
 
 class RenderTextTest(unittest.TestCase):
     def test_replaces_vars(self):
-        self.assertEqual(render_text("{{APP_NAME}} app", {"APP_NAME": "Stokko"}, {}), "Stokko app")
+        self.assertEqual(render_text("{{APP_NAME}} app", {"APP_NAME": "Demo"}, {}), "Demo app")
 
     def test_keeps_github_expressions(self):
         text = "build-number=${{ github.run_number }} name={{APP_SLUG}}"
         self.assertEqual(
-            render_text(text, {"APP_SLUG": "stokko"}, {}),
-            "build-number=${{ github.run_number }} name=stokko",
+            render_text(text, {"APP_SLUG": "demo"}, {}),
+            "build-number=${{ github.run_number }} name=demo",
         )
 
     def test_conditional_block_kept(self):

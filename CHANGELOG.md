@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 — 2026-12-08
 
-- README is product-neutral and lists requirements for macOS, Linux and Windows (WSL/Git Bash); templates no longer say "Mac".
+- README is product-neutral and lists requirements for macOS, Linux and Windows (WSL/Git Bash); templates no longer say "Mac"; test fixtures use a fictional app.
 
 ## 0.1.1 — 2026-12-07
 

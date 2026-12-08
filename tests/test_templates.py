@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 GENERIC = ROOT / "skills" / "app-bootstrap" / "templates" / "generic"
 GUIDED = ROOT / "skills" / "app-bootstrap" / "templates" / "guided"
 OUTCOMES = ROOT / "skills" / "app-bootstrap" / "outcomes.md"
-DOMAIN_WORDS = re.compile(r"stokko|magazzino|rifornimento|banco\b|movimento|BR-1[0-9]", re.I)
+DOMAIN_WORDS = re.compile(r"magazzino|rifornimento|banco\b|movimento|BR-1[0-9]", re.I)
 
 
 def render(engine: bool) -> Path:
@@ -38,8 +38,8 @@ class GenericTemplatesTest(unittest.TestCase):
             self.assertIn("Bash(git push origin main)", settings["permissions"]["allow"])
             self.assertIn("Bash(firebase apps:create*)", settings["permissions"]["deny"])
             deny = settings["permissions"]["deny"]
-            self.assertIn("Read(~/.stokko/**)", deny)
-            self.assertIn("Bash(cat ~/.stokko/*)", deny)
+            self.assertIn("Read(~/.demo/**)", deny)
+            self.assertIn("Bash(cat ~/.demo/*)", deny)
             self.assertNotIn("auth", json.loads((out / "firebase.json").read_text()))
             self.assertIn('--only auth,firestore,storage "npm', (out / "docs" / "WORKFLOW.md").read_text())
             rules = (out / "firestore.rules").read_text()
@@ -50,13 +50,13 @@ class GenericTemplatesTest(unittest.TestCase):
         for path in out.rglob("*"):
             if path.is_file():
                 text = path.read_text()
-                self.assertNotIn("stokko_engine", text, path)
+                self.assertNotIn("demo_engine", text, path)
                 self.assertNotIn("packages/", text, path)
 
     def test_engine_appears_when_enabled(self):
         out = render(True)
-        self.assertIn("packages/stokko_engine", (out / "docs" / "WORKFLOW.md").read_text())
-        self.assertIn("packages/stokko_engine", (out / ".github" / "workflows" / "android-apk.yml").read_text())
+        self.assertIn("packages/demo_engine", (out / "docs" / "WORKFLOW.md").read_text())
+        self.assertIn("packages/demo_engine", (out / ".github" / "workflows" / "android-apk.yml").read_text())
 
     @unittest.skipUnless(shutil.which("dart"), "dart not installed")
     def test_rendered_dart_is_formatted(self):

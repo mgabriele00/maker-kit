@@ -1,17 +1,17 @@
-"""A complete sample .maker-kit.json state (Stokko's values)."""
+"""A complete sample .maker-kit.json state (a fictional app)."""
 
 SAMPLE_VARS = {
-    "APP_NAME": "Stokko",
-    "APP_SLUG": "stokko",
-    "APP_ID": "it.stokko.mobile",
-    "ORG": "it.stokko",
-    "FIREBASE_PROJECT": "stokko-app",
+    "APP_NAME": "Demo",
+    "APP_SLUG": "demo",
+    "APP_ID": "com.example.demo",
+    "ORG": "com.example",
+    "FIREBASE_PROJECT": "demo-app",
     "FIRESTORE_REGION": "europe-west8",
-    "GITHUB_REPO": "mgabriele00/stokko",
+    "GITHUB_REPO": "octocat/demo",
     "FLUTTER_VERSION": "3.44.6",
-    "KEYSTORE_DIR": "~/.stokko",
-    "KEY_ALIAS": "stokko-internal",
-    "ENGINE_PACKAGE": "stokko_engine",
+    "KEYSTORE_DIR": "~/.demo",
+    "KEY_ALIAS": "demo-internal",
+    "ENGINE_PACKAGE": "demo_engine",
     "UI_LOCALE": "it",
     "ROOT_COLLECTION": "businesses",
     "EMULATORS": "auth,firestore,storage",
