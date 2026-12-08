@@ -67,3 +67,7 @@ claude plugin validate . --strict         # manifest, skills, agents
 ```
 
 Release: bump `version` in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, add a line to `CHANGELOG.md`, commit, `claude plugin tag .`, push with tags.
+
+## License
+
+[MIT](LICENSE).

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3 — 2026-12-08
+
+- MIT license.
+
 ## 0.1.2 — 2026-12-08
 
 - README is product-neutral and lists requirements for macOS, Linux and Windows (WSL/Git Bash); templates no longer say "Mac"; test fixtures use a fictional app.
