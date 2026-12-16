@@ -26,10 +26,23 @@ class SkillReferencesTest(unittest.TestCase):
 
     def test_agents_referenced_by_build_exist(self):
         text = (SKILLS / "build" / "SKILL.md").read_text()
-        for name in set(re.findall(r"`maker-kit:(planner|reviewer)`", text)):
+        for name in set(re.findall(r"`maker-kit:(planner|implementer|reviewer)`", text)):
             self.assertTrue((ROOT / "agents" / f"{name}.md").exists(), name)
         self.assertIn("`maker-kit:planner`", text)
+        self.assertIn("`maker-kit:implementer`", text)
         self.assertIn("`maker-kit:reviewer`", text)
+
+    def test_agents_set_model_and_effort(self):
+        expected = {"planner": "opus", "implementer": "sonnet", "reviewer": "opus"}
+        for name, model in expected.items():
+            front = frontmatter(ROOT / "agents" / f"{name}.md")
+            self.assertIn(f"model: {model}\n", front, name)
+            self.assertRegex(front, r"effort: (low|medium|high)\n", name)
+
+    def test_bundled_files_referenced_by_skills_exist(self):
+        for skill_file in SKILLS.glob("*/SKILL.md"):
+            for name in re.findall(r"\$\{CLAUDE_PLUGIN_ROOT\}/([\w./-]+\w)", skill_file.read_text()):
+                self.assertTrue((ROOT / name).exists(), f"{skill_file}: {name}")
 
     def test_entry_points_set_their_model(self):
         expected = {"app-bootstrap": "opus", "plan-epic": "opus", "build": "sonnet"}
@@ -45,6 +58,12 @@ class WorkflowSafetyNetsTest(unittest.TestCase):
 
     def test_build_refuses_half_bootstrapped_project(self):
         self.assertIn("Bootstrap incomplete: re-run /maker-kit:app-bootstrap to resume.", self.read("build"))
+
+    def test_build_moves_on_without_asking(self):
+        text = self.read("build")
+        self.assertIn("Go to §1 immediately.", text)
+        self.assertIn("blocked/T-xxx", text)
+        self.assertIn("skills/task-format/sizing.md", text)
 
     def test_bootstrap_resume_rules(self):
         text = self.read("app-bootstrap")

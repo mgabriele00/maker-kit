@@ -1,6 +1,6 @@
 # maker-kit
 
-A Claude Code plugin that turns a product brief into a **Flutter + Firebase** app built by an autonomous agent loop: an Opus planner writes each task's plan, a Sonnet session implements it, a fresh Opus reviewer reviews it (at most 3 rounds, then the owner decides), and every approved task is one commit pushed to `main`, which builds a signed APK in GitHub Actions.
+A Claude Code plugin that turns a product brief into a **Flutter + Firebase** app built by an autonomous agent loop: an Opus planner writes the plan of each medium or large task, a fresh Sonnet implementer builds it, a fresh Opus reviewer reviews it (at most 3 rounds, then the owner decides), and every approved task is one commit pushed to `main`, which builds a signed APK in GitHub Actions.
 
 It packages a complete way of working: a relentless interview that writes the glossary and ADRs as it goes, a brand chosen from visual proposals, a full documentation set the agents follow, detailed tasks per epic, and the build loop.
 
@@ -37,7 +37,7 @@ Projects created with maker-kit declare the plugin in `.claude/settings.json`, s
 | Command | Model | When |
 |---|---|---|
 | `/maker-kit:app-bootstrap <brief>` | Opus | Once, in an empty folder holding the brief. Interview → brand → GitHub repo, Firebase project and apps, keystore (each outward action after your yes) → docs → V0 tasks → first push. Resumable. |
-| `/maker-kit:build [T-xxx \| --only T-xxx \| --dry-run]` | Sonnet | To build the current epic. Launches `maker-kit:planner` and `maker-kit:reviewer` (Opus) itself. Stops at the end of the epic or on an escalation. |
+| `/maker-kit:build [T-xxx \| --only T-xxx \| --dry-run]` | Sonnet | To build the current epic. Orchestrates `maker-kit:planner` (Opus), `maker-kit:implementer` (Sonnet) and `maker-kit:reviewer` (Opus), each with a clean context, and moves from task to task by itself. Stops at the end of the epic or on an escalation. |
 | `/maker-kit:plan-epic [epic]` | Opus | After you approve an epic: interview on the next one, docs update, its tasks. |
 | `/maker-kit:grill-with-docs`, `/maker-kit:grill-me` | session | Ad-hoc interviews on a design or a change. |
 | `/maker-kit:brand-design` | session | Rebrand an existing project. |
@@ -50,7 +50,8 @@ Inside the plugin:
 - `skills/app-bootstrap/templates/guided`: document skeletons the bootstrap fills from the interview.
 - `skills/app-bootstrap/scripts`: `render.py` (templates), `check_docs.py` (links, BR/ADR ids, task graph, leftovers).
 - `skills/brand-design/scripts/contrast_check.py`: WCAG AA check of the colour tokens.
-- `agents/planner.md`, `agents/reviewer.md`: the Opus subagents of the build loop.
+- `skills/task-format/sizing.md`: how a task gets its size (S, M or L). S skips the Opus planner; tasks without a size get one when the loop reaches them.
+- `agents/planner.md`, `agents/implementer.md`, `agents/reviewer.md`: the subagents of the build loop.
 
 Safety: the build loop pushes only `main`, never forces, never sets secrets, never creates Firebase projects (it may register the app's own Android/iOS apps with `flutterfire configure`), deploys only rules and indexes. Only `app-bootstrap` creates cloud resources, one confirmed command at a time; billing and secrets stay with the owner.
 

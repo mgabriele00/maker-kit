@@ -16,7 +16,7 @@ GOOD = {
         "| [T-002](V0/T-002-b.md) | B | T-001 | todo | cites BR-01.2b |\n"
     ),
     "docs/tasks/V0/T-001-a.md": "---\nid: T-001\nrules: []\n---\n# T-001\n",
-    "docs/tasks/V0/T-002-b.md": "---\nid: T-002\nrules: [BR-01]\n---\n# T-002\n",
+    "docs/tasks/V0/T-002-b.md": "---\nid: T-002\nsize: M\nrules: [BR-01]\n---\n# T-002\n",
     ".github/workflows/ci.yml": "run: echo ${{ secrets.X }} ${{ github.run_number }}\n",
     "docs/CI.md": "```\n[not a link](nowhere.md)\n```\nsee https://example.com and [web](https://x.y)\n",
 }
@@ -66,8 +66,8 @@ class CheckDocsTest(unittest.TestCase):
         )
         write(self.root, {
             "docs/tasks/INDEX.md": index,
-            "docs/tasks/V0/T-003-c.md": "---\nid: T-003\n---\n",
-            "docs/tasks/V0/T-004-d.md": "---\nid: T-004\n---\n",
+            "docs/tasks/V0/T-003-c.md": "---\nid: T-003\nsize: S\n---\n",
+            "docs/tasks/V0/T-004-d.md": "---\nid: T-004\nsize: L\n---\n",
         })
         found = check(self.root)
         self.assertEqual([f.rule for f in found], ["task"])
@@ -75,12 +75,22 @@ class CheckDocsTest(unittest.TestCase):
 
     def test_missing_dependency(self):
         index = GOOD["docs/tasks/INDEX.md"] + "| [T-003](V0/T-003-c.md) | C | T-099 | todo | |\n"
-        write(self.root, {"docs/tasks/INDEX.md": index, "docs/tasks/V0/T-003-c.md": "---\nid: T-003\n---\n"})
+        write(self.root, {"docs/tasks/INDEX.md": index, "docs/tasks/V0/T-003-c.md": "---\nid: T-003\nsize: S\n---\n"})
         self.assertEqual(self.rules(), [("task", "T-003 depends on unknown T-099")])
 
     def test_task_id_mismatch(self):
-        write(self.root, {"docs/tasks/V0/T-002-b.md": "---\nid: T-020\n---\n"})
+        write(self.root, {"docs/tasks/V0/T-002-b.md": "---\nid: T-020\nsize: M\n---\n"})
         self.assertEqual(self.rules(), [("task", "T-002 file has id T-020")])
+
+    def test_open_task_needs_a_size(self):
+        # T-001 is done and has no size either: finished tasks of older projects are fine.
+        write(self.root, {"docs/tasks/V0/T-002-b.md": "---\nid: T-002\n---\nsize: M\n"})
+        self.assertEqual(self.rules(), [("task", "T-002 has no size")])
+
+    def test_invalid_size(self):
+        for size in ("XL", "", "s"):
+            write(self.root, {"docs/tasks/V0/T-002-b.md": f"---\nid: T-002\nsize: {size}\n---\n"})
+            self.assertEqual(self.rules(), [("task", f"T-002 has invalid size {size!r}")])
 
     def test_placeholder_leftover(self):
         write(self.root, {".firebaserc": "{}\n", "firebase.json": '{"project": "{{FIREBASE_PROJECT}}"}\n'})

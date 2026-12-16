@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.4 — 2026-12-16
+
+Lower token use in the build loop:
+
+- `/maker-kit:build` is now an orchestrator. A new `maker-kit:implementer` subagent (Sonnet) builds each task and each round of fixes with a clean context; the loop still moves from task to task by itself.
+- Tasks have a `size` (S, M, L), set when they are written or, in older projects, when the loop reaches them. Size S skips the Opus planner.
+- Plans are limited to 8 KB (M) or 12 KB (L) and point to code and docs instead of copying them.
+- Review rounds 2 and 3 cover only what changed. The reviewer runs the full suite once, right before approving.
+- The implementer goes through a checklist of the most common rejection causes before review.
+- The agents set their own effort.
+
+Fixes:
+
+- Partial work of a blocked task goes to a local `blocked/T-xxx` branch instead of staying in the tree.
+- The escalation report reads the review from the escalation branch.
+- The check suite and the preflight generate the engine package's code.
+- The steps of the loop live only in the plugin; `docs/WORKFLOW.md` keeps what is specific to the project. Older projects keep working: the plugin wins where the two differ.
+
 ## 0.1.3 — 2026-12-08
 
 - MIT license.

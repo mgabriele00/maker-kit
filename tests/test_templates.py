@@ -56,6 +56,10 @@ class GenericTemplatesTest(unittest.TestCase):
     def test_engine_appears_when_enabled(self):
         out = render(True)
         self.assertIn("packages/demo_engine", (out / "docs" / "WORKFLOW.md").read_text())
+        self.assertIn(
+            "(cd packages/demo_engine && dart run build_runner build -d)",
+            (out / "docs" / "WORKFLOW.md").read_text(),
+        )
         self.assertIn("packages/demo_engine", (out / ".github" / "workflows" / "android-apk.yml").read_text())
 
     @unittest.skipUnless(shutil.which("dart"), "dart not installed")

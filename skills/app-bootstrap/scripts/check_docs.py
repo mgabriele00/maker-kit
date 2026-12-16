@@ -7,7 +7,8 @@ Prints one finding per line as `path:line  rule  detail`. Rules:
   link         relative Markdown link to a file that does not exist
   br           BR-xx or BR-xx.y cited but not defined in docs/DOMAIN_RULES.md
   adr          ADR-nnnn cited but no docs/adr/nnnn-*.md
-  task         INDEX row problems: missing file, id mismatch, unknown or cyclic dependency
+  task         INDEX row problems: id mismatch, unknown or cyclic dependency, size other than
+               S/M/L, no size on a task that is not done
   placeholder  template placeholder {{NAME}} left in a file
   fill         `<!-- fill` guidance or a template token (`<App name>`, `<root collection>`,
                `<locale>`, `<engine>`) left in a document, code fences included
@@ -34,9 +35,11 @@ _BR_ITEM = re.compile(r"\*\*BR-(\d+\.\d+[a-z]?)\*\*")
 _ADR = re.compile(r"\bADR-(\d{4})\b")
 _PLACEHOLDER = re.compile(r"(?<!\$)\{\{\s*[#^/]?[A-Z][A-Z0-9_]*\s*\}\}")
 _FILL = re.compile(r"<!--\s*fill\b|<App name>|<root collection>|<locale>|<engine>")
-_ROW = re.compile(r"^\|\s*\[(T-\d+)\]\(([^)]+)\)\s*\|[^|]*\|([^|]*)\|")
+_ROW = re.compile(r"^\|\s*\[(T-\d+)\]\(([^)]+)\)\s*\|[^|]*\|([^|]*)\|([^|]*)\|")
 _TASK_ID = re.compile(r"T-\d+")
 _FRONT_ID = re.compile(r"^id:\s*(T-\d+)\s*$", re.M)
+_FRONT_SIZE = re.compile(r"^size:[ \t]*(.*?)[ \t]*$", re.M)
+SIZES = {"S", "M", "L"}
 
 
 @dataclass(frozen=True, order=True)
@@ -118,23 +121,38 @@ def _check_placeholders(root: Path, path: Path, text: str) -> list[Finding]:
     ]
 
 
+def _front_size(text: str) -> str | None:
+    """The `size` of a task file's front matter, None when there is none."""
+    parts = text.split("---", 2)
+    if parts[0].strip() or len(parts) < 3:
+        return None
+    match = _FRONT_SIZE.search(parts[1])
+    return match.group(1) if match else None
+
+
 def _check_tasks(root: Path) -> list[Finding]:
     index = root / "docs" / "tasks" / "INDEX.md"
     if not index.exists():
         return []
     relative = str(index.relative_to(root))
-    rows: dict[str, tuple[int, Path, list[str]]] = {}
+    rows: dict[str, tuple[int, Path, list[str], str]] = {}
     for number, line in enumerate(index.read_text().splitlines(), 1):
         match = _ROW.match(line)
         if match:
-            task_id, link, deps = match.groups()
-            rows[task_id] = (number, index.parent / link, _TASK_ID.findall(deps))
+            task_id, link, deps, status = match.groups()
+            rows[task_id] = (number, index.parent / link, _TASK_ID.findall(deps), status.strip())
     found = []
-    for task_id, (number, file, deps) in rows.items():
+    for task_id, (number, file, deps, status) in rows.items():
         if file.exists():
-            front = _FRONT_ID.search(file.read_text())
+            text = file.read_text()
+            front = _FRONT_ID.search(text)
             if front and front.group(1) != task_id:
                 found.append(Finding(relative, number, "task", f"{task_id} file has id {front.group(1)}"))
+            size = _front_size(text)
+            if size is None and status != "done":
+                found.append(Finding(relative, number, "task", f"{task_id} has no size"))
+            elif size is not None and size not in SIZES:
+                found.append(Finding(relative, number, "task", f"{task_id} has invalid size {size!r}"))
         for dep in deps:
             if dep not in rows:
                 found.append(Finding(relative, number, "task", f"{task_id} depends on unknown {dep}"))

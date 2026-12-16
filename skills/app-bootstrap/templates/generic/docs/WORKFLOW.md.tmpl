@@ -6,12 +6,13 @@ How tasks go from `todo` to `done`. Driven by **`/maker-kit:build`** from the `m
 
 | Role | Who | Model | Writes |
 |---|---|---|---|
-| **Planner** | subagent `maker-kit:planner`, fresh for every task | Opus | only `docs/plans/T-xxx.md` |
-| **Implementer** | the main session running `/maker-kit:build` | Sonnet | code, tests, docs touched by the task, `docs/tasks/INDEX.md` |
+| **Orchestrator** | the session running `/maker-kit:build` | Sonnet | `docs/tasks/INDEX.md`, commits, pushes |
+| **Planner** | subagent `maker-kit:planner`, fresh for every task of size M or L | Opus | only `docs/plans/T-xxx.md` |
+| **Implementer** | subagent `maker-kit:implementer`, fresh for every task and every round of fixes | Sonnet | code, tests, docs touched by the task, the plan's log (and the mini-plan of size S tasks) |
 | **Reviewer** | subagent `maker-kit:reviewer`, fresh for every review round | Opus | only `docs/reviews/T-xxx.md` |
 | **Owner** | the human | — | approves end of epic, unblocks, decides scope |
 
-Fresh subagents mean the planner and the reviewer never inherit the implementer's assumptions: they read the repo and the docs themselves.
+Every task starts with a clean context, and the loop moves from one task to the next by itself.
 
 ## 2. Task states
 
@@ -25,52 +26,23 @@ todo ──plan──▶ planned ──implement──▶ in_progress ──subm
 - A task is **eligible** when it is `todo` (or resumable: `planned`, `in_progress`, `in_review`) and every `depends_on` task is `done`.
 - A task depending on a `blocked` task is skipped and listed in the final report as "waiting on T-xxx".
 - `blocked` needs a reason in the Notes column (`needs owner: enable Blaze`, …).
-- `escalated` means the implementer–reviewer loop hit its limit (§3 step 8). **While any task is `escalated`, `/maker-kit:build` does nothing but repeat the escalation report**: only the owner moves the task out of `escalated`.
+- `escalated` means the implementer–reviewer loop hit its limit (§3). **While any task is `escalated`, `/maker-kit:build` does nothing but repeat the escalation report**: only the owner moves the task out of `escalated`.
 
 ## 3. The loop (one task)
 
-1. **Select** the task: the argument of `/maker-kit:build` if given (`T-012`), otherwise the resumable task if any, otherwise the first eligible `todo` in INDEX order.
-2. **Plan**: if `docs/plans/T-xxx.md` does not exist or is marked `stale`, launch `maker-kit:planner` with the task id. It writes the plan; the task becomes `planned`.
-3. **Implement**: status `in_progress`. Record the base commit in the plan's "Implementation log" section. Follow the plan step by step, test-first for engine and domain code. Deviations from the plan are allowed only if needed and must be logged with the reason.
-4. **Self-check**: run the full check suite (§5). Do not submit with failing checks.
-5. **Review**: status `in_review`. Launch a **new** `maker-kit:reviewer` with task id, round number and base commit. It runs the checks itself, reviews the diff, and appends a round to `docs/reviews/T-xxx.md` ending with `VERDICT: APPROVED` or `VERDICT: CHANGES_REQUESTED`.
-6. **Changes requested**: fix every `blocker` and `major` finding (and `minor` unless clearly not worth it, logging why), re-run §5, go back to 5 with round + 1. **Max 3 rounds.**
-7. **Approved**: status `done`, commit (§6), `git push origin main`: the push triggers the **Android APK** workflow (docs/CI.md), so every completed task yields an installable APK. Next task.
-8. **Third rejection → stop everything.** The implementer–reviewer loop has a hard limit of **3 review rounds**. After the third `CHANGES_REQUESTED`:
-   - the work is preserved on the local branch `escalated/T-xxx` (committed as WIP), `main` is reset to the base commit (the work was never pushed);
-   - the task becomes `escalated` in INDEX (local commit `chore(T-xxx): escalate to owner`, **not pushed**: no pointless CI run);
-   - **the whole loop stops**: no other task is started, even independent ones;
-   - the implementer prints the **escalation report** (§7b) and waits for the owner.
+Select → plan → implement → review (at most **3 rounds**) → one commit pushed to `main` → next task. The steps, the plan and review formats and the prompts are defined in the plugin (`/maker-kit:build` and its agents), so they improve with plugin updates; this file holds what is specific to this project.
 
-   The owner and the agent then decide together, for example: continue on the WIP for one more round with the owner's guidance, re-plan from scratch (plan marked `stale`), change or split the task, or skip it (`blocked`) and continue with other tasks. The owner's decision is written in the task's Notes column before `/maker-kit:build` runs again.
+- **Size**: each task file has `size: S | M | L`. S tasks follow an existing pattern and get a mini-plan from the implementer; M and L tasks get a plan from the planner. The review and the Definition of Done are the same for all.
+- **Checks**: the implementer runs the full suite (§5) before the first review. The reviewer runs it once, right before approving. Rounds 2 and 3 review only what changed.
+- **Third rejection → everything stops.** The work is kept on the local branch `escalated/T-xxx`, the task becomes `escalated`, and the loop prints an escalation report and waits for the owner, who can ask for one more round with guidance, a new plan (plan marked `stale`), a changed or split task, or skip it (`blocked`). The decision is written in the task's Notes before `/maker-kit:build` runs again.
 
-## 4. Plan and review files
+## 4. Files of a task
 
-### `docs/plans/T-xxx.md` (written by the planner)
-
-```
-# Plan T-xxx — <title>
-Status: ready | stale
-## Context            what exists, what the task touches, BRs involved (quoted ids)
-## Design             entities, use cases, cubits, widgets, data paths; decisions and why
-## Files              create/modify list with one line each
-## Steps              numbered, each small and verifiable, tests first where applicable
-## Test plan          test cases mapped to each acceptance criterion and BR
-## Risks and checks   edge cases, offline, rounding, accessibility, l10n keys to add
-## Out of scope       what the implementer must not do
-## Implementation log (filled by the implementer: base commit, deviations, notes)
-```
-
-### `docs/reviews/T-xxx.md` (written by the reviewer, one section per round)
-
-```
-## Round N — <date> — base <sha>
-### Checks run         command → result
-### Acceptance criteria  each AC → met / not met (evidence)
-### Findings           F1 [blocker|major|minor] file:line — problem — required change
-### Verdict
-VERDICT: APPROVED | CHANGES_REQUESTED
-```
+| File | Written by |
+|---|---|
+| `docs/tasks/<epic>/T-xxx-*.md` | app-bootstrap or plan-epic |
+| `docs/plans/T-xxx.md`, with the Implementation log | planner (or implementer for size S), then implementer |
+| `docs/reviews/T-xxx.md`, one section per round ending in `VERDICT: APPROVED` or `VERDICT: CHANGES_REQUESTED` | reviewer |
 
 ## 5. Check suite
 
@@ -78,6 +50,9 @@ Run from the repo root (also listed in AGENTS.md):
 
 ```bash
 dart run build_runner build -d
+{{#ENGINE}}
+(cd packages/{{ENGINE_PACKAGE}} && dart run build_runner build -d)
+{{/ENGINE}}
 dart format --output=none --set-exit-if-changed .
 flutter analyze
 dart run tool/check_layers.dart
@@ -115,27 +90,17 @@ A task is done only when **all** hold:
 - Work happens directly on **`main`**: one commit per approved task, pushed immediately. There are no epic branches (they would duplicate CI runs). The epic's state is tracked in INDEX.md, and the end-of-epic approval is the owner's sign-off there.
 - **One commit per approved task**, containing code, tests, docs, the plan and the review:
   `feat(T-xxx): <title>` (or `chore`/`fix`/`docs` when more accurate), body = 2–5 lines of what changed + `Refs: BR-…`, plus the attribution trailer required by the session.
-- After every approved task (and after a blocked marker or a CI fix), `git push origin main` (plain push; never `--force`). Escalation commits and `escalated/*` branches stay local.
-- If a push is rejected (remote ahead), stop the loop and report: the owner decides. Never force, never rewrite pushed history; the reset of step 8 (§3) only discards local, never-pushed work.
+- After every approved task (and after a blocked marker or a CI fix), `git push origin main` (plain push; never `--force`). Escalation commits and the `escalated/*` and `blocked/*` branches stay local.
+- If a push is rejected (remote ahead), stop the loop and report: the owner decides. Never force, never rewrite pushed history; work of a blocked or escalated task stays on a local branch.
 - Every push runs CI (docs/CI.md). A red CI run on `main` is a regression: the next loop iteration fixes it first, as a `fix(T-xxx)` commit for the task that broke it.
 
 ## 7. End of epic
 
 When no eligible task remains:
 
-1. If every task is `done`: run the full check suite once more, update INDEX epic status to `awaiting owner approval`.
+1. If every task is `done`: wait for a green CI run on the last push, then update INDEX epic status to `awaiting owner approval`.
 2. Print the **epic report**: done tasks (count, commits), blocked tasks with reasons, tasks waiting on blocked ones, owner-only actions, notable deviations, suggested follow-ups.
 3. **Stop.** Do not plan or create tasks for the next epic. The owner approves; then `/maker-kit:plan-epic` (an interview with `grill-with-docs`) revises [ROADMAP.md](ROADMAP.md) and creates the next epic's tasks.
-
-## 7b. Escalation report
-
-Printed when the loop stops on an escalated task (and again at every `/maker-kit:build` run while it stays `escalated`):
-
-- task, title, base commit, WIP branch `escalated/T-xxx`;
-- for each of the 3 rounds: the reviewer's blocker/major findings in one line each, and what the implementer changed in response;
-- **the sticking point**: findings that persisted or reappeared across rounds, and the implementer's honest diagnosis (plan wrong? rule ambiguous? task too big? reviewer and plan in conflict?);
-- check suite status on the WIP branch;
-- the options above, with the implementer's recommendation and its cost.
 
 ## 8. Resuming
 

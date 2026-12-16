@@ -6,12 +6,13 @@ user-invocable: false
 
 # Task format
 
-Tasks are what `/maker-kit:build` executes: a fresh Opus planner turns one task file into a plan, Sonnet implements it, a fresh Opus reviewer checks it against the task's acceptance criteria and the Definition of Done in `docs/WORKFLOW.md`. Write each task so that a planner who has never seen the interview can plan it from the task file plus the docs it cites.
+Tasks are what `/maker-kit:build` executes: a fresh Opus planner turns one task file into a plan (for size S the implementer writes a mini-plan itself), a fresh Sonnet implementer builds it, a fresh Opus reviewer checks it against the task's acceptance criteria and the Definition of Done in `docs/WORKFLOW.md`. Write each task so that a planner who has never seen the interview can plan it from the task file plus the docs it cites.
 
 ## Sizing
 
 - One task = one deliverable a reviewer can approve or reject on its own, about a day of implementer work or less.
 - Split where a reviewer could reject one part and approve the other (e.g. a rules service vs. the screen that uses it). Do not split setup, wiring or docs away from the deliverable that needs them.
+- Every task gets a `size` (S, M or L), which decides how it is planned. Read `${CLAUDE_PLUGIN_ROOT}/skills/task-format/sizing.md` and apply its table to each task.
 - Every acceptance criterion is checkable by a test, a command or reading a named file. "Works well" is not a criterion.
 - Ids are `T-001`, `T-002`, … and **continue across epics** (V1 starts after the last V0 id). A deleted id is never reused.
 - Dependencies point only to earlier tasks. Keep the graph shallow: depend on what the task really consumes, so independent work can proceed when something is blocked.
@@ -65,13 +66,14 @@ id: T-xxx
 title: <Title>
 epic: <epic id>
 milestone: M<n> <Milestone name>
+size: <S|M|L>
 depends_on: [T-yyy, T-zzz]
 rules: [BR-xx, BR-xx.y]
 ---
 
 # T-xxx — <Title>
 
-**Milestone**: M<n> <Milestone name> · **Depends on**: T-yyy, T-zzz (or none) · **Rules**: BR-xx, BR-xx.y (or none)
+**Milestone**: M<n> <Milestone name> · **Size**: <S|M|L> · **Depends on**: T-yyy, T-zzz (or none) · **Rules**: BR-xx, BR-xx.y (or none)
 
 ## Goal
 
@@ -110,9 +112,10 @@ Rules for the content:
 - `rules` lists every BR the task implements or must respect; each must exist in `docs/DOMAIN_RULES.md`. UI tasks cite the UI_UX sections (`UI_UX §6.2`) in Scope.
 - Use glossary code names in Scope (classes, fields) and glossary UI terms for screens and copy.
 - Anything only the owner can do (billing, store accounts, secrets, new Firebase projects) is written in Notes as `needs owner: …`, so the build loop blocks instead of improvising.
-- No implementation plan in the task: the planner writes that.
+- No implementation plan in the task: the planner, or the implementer for size S, writes that.
 
 ## After writing
 
-1. `python3 ${CLAUDE_PLUGIN_ROOT}/skills/app-bootstrap/scripts/check_docs.py` from the project root must report 0 findings (links, BR ids, dependency cycles, unknown dependencies, id mismatches).
+1. `python3 ${CLAUDE_PLUGIN_ROOT}/skills/app-bootstrap/scripts/check_docs.py` from the project root must report 0 findings (links, BR ids, dependency cycles, unknown dependencies, id mismatches, missing sizes).
 2. Update `docs/ROADMAP.md` with the epic's task count and milestones.
+3. Tell the owner the split by size (how many S, M, L) and the reason for each L.
