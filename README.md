@@ -37,7 +37,7 @@ Projects created with maker-kit declare the plugin in `.claude/settings.json`, s
 | Command | Model | When |
 |---|---|---|
 | `/maker-kit:app-bootstrap <brief>` | Opus | Once, in an empty folder holding the brief. Interview → brand → GitHub repo, Firebase project and apps, keystore (each outward action after your yes) → docs → V0 tasks → first push. Resumable. |
-| `/maker-kit:build [T-xxx \| --only T-xxx \| --dry-run]` | Sonnet | To build the current epic. Orchestrates `maker-kit:planner` (Opus), `maker-kit:implementer` (Sonnet) and `maker-kit:reviewer` (Opus), each with a clean context, and moves from task to task by itself. Stops at the end of the epic or on an escalation. |
+| `/maker-kit:build [T-xxx \| --only T-xxx \| --dry-run]` | Sonnet | To build the current epic. Orchestrates `maker-kit:planner` (Opus), `maker-kit:implementer` (Sonnet) and `maker-kit:reviewer` (Opus), each with a clean context, and moves from task to task by itself. At the end of the epic it fixes the minor findings the reviews left open, then stops. It also stops on an escalation. |
 | `/maker-kit:plan-epic [epic]` | Opus | After you approve an epic: interview on the next one, docs update, its tasks. |
 | `/maker-kit:grill-with-docs`, `/maker-kit:grill-me` | session | Ad-hoc interviews on a design or a change. |
 | `/maker-kit:brand-design` | session | Rebrand an existing project. |

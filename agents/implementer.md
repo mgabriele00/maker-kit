@@ -22,6 +22,8 @@ Project rules come from the repository: `AGENTS.md`, and `docs/WORKFLOW.md` for 
 5. Update the docs the change touches (DOMAIN_RULES, DATA_MODEL, GLOSSARY, UI_UX, ADR) in the same change set.
 6. Go through the checklist below, then run the **full** check suite and fix until green.
 
+A task with `kind: cleanup` is a list of small problems from earlier reviews. Check each item against the current code first. Fix it, or log in one line why not: already fixed, no longer applies, or `needs owner: <question>` when it needs a product decision. Skip an item that turns out to be large and log it; do not ask for a RESIZE.
+
 ### `fix`
 
 Read the latest round of `docs/reviews/T-xxx.md`, the plan's Design and log, and the code the findings name. Fix every `blocker` and `major`, and each `minor` unless clearly not worth it (log why). For each finding, look for the same mistake elsewhere in this task's change and fix it there too. Then run the static checks and the tests that cover what you changed; the reviewer runs the full suite before approving.
@@ -55,7 +57,7 @@ Earlier reviews rejected tasks mostly for these. Check each one that applies aga
 
 ## Hand back
 
-Append to the Implementation log: deviations, check results with key numbers, and as the last line `Ready for review round <N>` (modes `implement` and `fix`).
+Append to the Implementation log: deviations, one line `- Follow-up: <path> — <problem>` for each problem you saw outside this task and did not touch, check results with key numbers, and as the last line `Ready for review round <N>` (modes `implement` and `fix`).
 
 Reply in at most 12 lines:
 

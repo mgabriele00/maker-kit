@@ -135,14 +135,17 @@ When the owner later sets it back to `todo`, add to the implementer's prompt: `E
 
 ## 8. End of epic
 
-1. If all tasks of the epic are `done`: wait for the CI run of the last push. If it is red → §6a. If it is green, set the epic status in INDEX to `awaiting owner approval`, commit `chore: epic <epic> complete` and push. The last approval already ran the full check suite on this code.
-2. Print the **epic report**:
+1. If all tasks of the epic are `done`, run once `python3 ${CLAUDE_PLUGIN_ROOT}/skills/build/scripts/epic_cleanup.py <epic>` from the project root. It turns the minor findings the reviews left open into cleanup tasks of the same epic; do not read the reviews yourself.
+   - `CREATED …` → commit the new files and INDEX (`chore: cleanup tasks for epic <epic>`), print one line with the ids and the number of items, and go to §1: they run like any other task.
+   - `NONE` or `EXISTS` → go on with the next step.
+2. If all tasks of the epic, cleanup included, are `done`: wait for the CI run of the last push. If it is red → §6a. If it is green, set the epic status in INDEX to `awaiting owner approval`, commit `chore: epic <epic> complete` and push. The last approval already ran the full check suite on this code.
+3. Print the **epic report**:
    - ✔ done: count, and list (`T-xxx title — size — rounds — sha`), plus the latest CI run status and APK link
    - ⛔ blocked: each with its reason
    - ⏸ waiting: tasks skipped because they depend on blocked ones
    - 👤 owner actions needed
-   - notable deviations, and suggestions for the next epic (not tasks)
-3. **Stop.** Do not create tasks or plans for the next epic. Tell the owner to approve the epic and then run `/maker-kit:plan-epic`.
+   - notable deviations, cleanup items left open with the reason, and suggestions for the next epic (not tasks)
+4. **Stop.** Do not create tasks or plans for the next epic. Tell the owner to approve the epic and then run `/maker-kit:plan-epic`.
 
 ## Operating rules
 

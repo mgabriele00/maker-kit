@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5 — 2026-12-17
+
+- End-of-epic cleanup: when every task of an epic is done, `epic_cleanup.py` collects the minor findings still open in the reviews, and the follow-ups noted in the plans, into cleanup tasks (at most 25 items each). The loop builds and reviews them before it asks for the epic's approval. It also picks up tasks finished with earlier versions.
+
 ## 0.1.4 — 2026-12-16
 
 Lower token use in the build loop:

@@ -98,9 +98,10 @@ A task is done only when **all** hold:
 
 When no eligible task remains:
 
-1. If every task is `done`: wait for a green CI run on the last push, then update INDEX epic status to `awaiting owner approval`.
-2. Print the **epic report**: done tasks (count, commits), blocked tasks with reasons, tasks waiting on blocked ones, owner-only actions, notable deviations, suggested follow-ups.
-3. **Stop.** Do not plan or create tasks for the next epic. The owner approves; then `/maker-kit:plan-epic` (an interview with `grill-with-docs`) revises [ROADMAP.md](ROADMAP.md) and creates the next epic's tasks.
+1. If every task is `done`: the minor findings left open by the reviews become cleanup tasks of the same epic (section "Cleanup" in INDEX), which the loop builds and reviews like the others. This happens once per epic.
+2. When those are `done` too: wait for a green CI run on the last push, then update INDEX epic status to `awaiting owner approval`.
+3. Print the **epic report**: done tasks (count, commits), blocked tasks with reasons, tasks waiting on blocked ones, owner-only actions, notable deviations, suggested follow-ups.
+4. **Stop.** Do not plan or create tasks for the next epic. The owner approves; then `/maker-kit:plan-epic` (an interview with `grill-with-docs`) revises [ROADMAP.md](ROADMAP.md) and creates the next epic's tasks.
 
 ## 8. Resuming
 
