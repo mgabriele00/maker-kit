@@ -34,7 +34,10 @@ Arguments: `$ARGUMENTS`
    If `.maker-kit.json` exists and any of its `phases` other than `handoff` is not `done`, print `Bootstrap incomplete: re-run /maker-kit:app-bootstrap to resume.` and stop (projects without that file are not checked).
 2. Read `docs/tasks/INDEX.md` once. Later, grep only the rows you need. From `docs/WORKFLOW.md` read only §5 (check suite) and §9 (owner-only actions).
 3. If any task is `escalated`: print its escalation report again (§7), say that only the owner can move it out of `escalated`, and **stop**. Exception: the owner's latest instruction in this conversation says how to proceed with that task. Then record the decision in its Notes, apply it and continue.
-4. `git status --porcelain`. If the tree is dirty and no task is `planned`, `in_progress` or `in_review`, stop and report: never build on top of unknown changes.
+4. `git status --porcelain --untracked-files=all`. If the tree is dirty and no task is `planned`, `in_progress` or `in_review`, a run was probably interrupted between two steps. With `--dry-run`, only report it. Otherwise take the first case that fits:
+   - The uncommitted INDEX change sets a task to `done`, and the last verdict in its review file is `APPROVED` → finish §5 from the commit, then continue.
+   - Every changed path is under `docs/tasks/` or `docs/plans/` → recover and continue without asking. A plan of a `todo` task is unfinished, because the status becomes `planned` only when the planner has returned: delete it if it is untracked, `git restore` it if it is tracked. Keep the changes under `docs/tasks/` (sizes, notes, cleanup tasks): commit them now as `chore: update task files`.
+   - Anything else → stop and report: never build on top of unknown changes.
 5. `git switch main`, then `git pull --ff-only origin main`. If main has diverged from origin, stop and report.
 6. With `--dry-run`, go to §1 now, print the answer and stop. Otherwise, if the Flutter project exists, run `flutter pub get` and the code generation commands of WORKFLOW §5 once, including `dart run build_runner build -d` inside every package under `packages/` that uses `build_runner`. Print only the tail of their output.
 

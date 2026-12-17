@@ -59,6 +59,12 @@ class WorkflowSafetyNetsTest(unittest.TestCase):
     def test_build_refuses_half_bootstrapped_project(self):
         self.assertIn("Bootstrap incomplete: re-run /maker-kit:app-bootstrap to resume.", self.read("build"))
 
+    def test_build_recovers_from_an_interrupted_run(self):
+        text = self.read("build")
+        self.assertIn("--untracked-files=all", text)
+        self.assertIn("Every changed path is under `docs/tasks/` or `docs/plans/`", text)
+        self.assertIn("never build on top of unknown changes", text)
+
     def test_build_moves_on_without_asking(self):
         text = self.read("build")
         self.assertIn("Go to §1 immediately.", text)
