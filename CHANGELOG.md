@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 — unreleased
+## 0.5.0 — 2026-12-29
 
 - New command `/maker-kit:adopt`: brings an existing project to maker-kit without changing its code. Rules and documents are deduced from the code; every intent and every doubt is settled by the owner with the `grilling` interview, recorded in `.maker-kit/deductions.json`, and checked by a script.
 - `stack.json` can describe an existing project (`existing`), proven on a clean clone, and the errors it already has (`allow`), which may only decrease.
