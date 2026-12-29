@@ -78,7 +78,8 @@ Invoke the Skill tool with `maker-kit:stack-profile`, saying it is an **existing
 
 1. Invoke the Skill tool with `maker-kit:task-format`. The first epic is `ADOPT`, in `docs/tasks/ADOPT/`; there is no scaffold task. Candidates, most dangerous first: secrets in the repository, `bug` deductions, missing access checks, tests that fix today's behaviour before it is changed, checks that do not run, errors in `allow`, a rule without tests.
 2. Ask the owner which of these belong in the epic, with a recommendation: small, about 3 to 8 tasks. The rest and what comes next goes to ROADMAP; existing backlogs are linked, not copied.
-3. ROADMAP open questions hold every `unknown`.
+3. A task that fixes errors in `allow` shortens or removes that entry in `stack.json`, nothing else: `docs/STACK.md` does not change. Tasks use only commands of the project, never scripts of the plugin, which the implementer may not run.
+4. ROADMAP open questions hold every `unknown`.
 
 ## Phase 7 — Check (`phases.check`)
 

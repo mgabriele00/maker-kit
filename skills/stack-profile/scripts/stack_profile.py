@@ -91,6 +91,17 @@ def check_allow(item: dict) -> list[str]:
     return problems
 
 
+def no_looser(now: dict | None, proven: dict | None) -> bool:
+    """Whether a check accepts at most the errors it accepted when it was proven."""
+    if not now or now == proven:
+        return True
+    if not proven or now.get("pattern") != proven.get("pattern"):
+        return False
+    if "known" in now and "known" in proven:
+        return set(now["known"]) <= set(proven["known"])
+    return "max" in now and "max" in proven and now["max"] <= proven["max"]
+
+
 def allowances(config: dict) -> dict:
     """What each check accepts, by (component, command)."""
     found = {(PROJECT, c["run"]): c for c in config.get("checks", [])}
@@ -257,7 +268,7 @@ def check(root: Path) -> list[str]:
     accepted = allowances(config)
     proven = {
         (r["component"], r["step"], r["run"]) for r in proof["results"]
-        if r["ok"] and r.get("allow") == accepted.get((r["component"], r["run"]), {}).get("allow")
+        if r["ok"] and no_looser(accepted.get((r["component"], r["run"]), {}).get("allow"), r.get("allow"))
     }
     excused = {u["run"]: u.get("reason", "") for u in config.get("unproven", [])}
     for name, step, command, written in commands(config):
@@ -452,13 +463,9 @@ def document(config: dict, proof: dict) -> str:
     for name, step, command, written in commands(config):
         state = "yes" if (name, step, command) in passed else f"no: {_cell(reasons.get(written, 'not run'))}"
         lines.append(f"| {name} | {step} | `{_cell(written)}` | {state} |")
-    known = [(name, item) for (name, _), item in allowances(config).items() if item.get("allow")]
-    if known:
-        lines += ["", "## Errors that were already there", "", "They may only decrease.", ""]
-        for name, item in known:
-            allow = item["allow"]
-            count = len(allow["known"]) if "known" in allow else allow["max"]
-            lines.append(f"- {name} · {item['name']}: {count}. {allow['reason']}")
+    if config.get("existing"):  # no list here: tasks shorten it without regenerating this file
+        lines += ["", "## Errors that were already there", "",
+                  "They are the `allow` entries of `.maker-kit/stack/stack.json`. They may only decrease."]
     generators = [(c["name"], g) for c in config["components"] for g in c.get("generators", [])]
     if generators:
         lines += ["", "What each generator is for:", ""]

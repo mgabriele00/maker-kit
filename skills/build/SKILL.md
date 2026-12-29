@@ -43,7 +43,7 @@ Arguments: `$ARGUMENTS`
    - The uncommitted INDEX change sets a task to `done`, and the last verdict in its review file is `APPROVED` → finish §5 from the commit, then continue.
    - Every changed path is under `docs/tasks/` or `docs/plans/` → recover and continue without asking. A plan of a `todo` task is unfinished, because the status becomes `planned` only when the planner has returned: delete it if it is untracked, `git restore` it if it is tracked. Keep the changes under `docs/tasks/` (sizes, notes, cleanup tasks): commit them now as `chore: update task files`.
    - Anything else → stop and report: never build on top of unknown changes.
-5. `git switch <branch>`, then `git pull --ff-only origin <branch>`. If it has diverged from origin, stop and report.
+5. `git switch <branch>`, then `git pull --ff-only origin <branch>`. If origin does not have `<branch>` yet, skip the pull: the first push creates it. If it has diverged from origin, stop and report.
 6. With `--dry-run`, go to §1 now, print the answer and stop. Otherwise, if the project scaffold exists, run once the commands of `<profile>/build.md`, section "Preflight". Print only the tail of their output.
 
 ## 1. Select the task and its size

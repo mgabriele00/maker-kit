@@ -146,6 +146,12 @@ class ExistingProjectTest(Repo):
         self.assertEqual(code, 0, out.getvalue())
         unproven = [p for p in stack_profile.check(self.root) if "not proven" in p or "scaffold" in p]
         self.assertEqual(unproven, [])
+        page = stack_profile.document(data, {"results": []})
+        fixed = json.loads(json.dumps(data))
+        del fixed["components"][0]["checks"][1]["allow"]  # a task fixed the error: nothing to regenerate
+        (self.root / stack_profile.PROFILE / "stack.json").write_text(json.dumps(fixed))
+        self.assertEqual([p for p in stack_profile.check(self.root) if "not proven" in p], [])
+        self.assertEqual(stack_profile.document(fixed, {"results": []}), page)
         allow["known"].append("another")  # accepting more needs a new proof
         (self.root / stack_profile.PROFILE / "stack.json").write_text(json.dumps(data))
         self.assertIn("web: check not proven: echo FAIL old; exit 1", stack_profile.check(self.root))
