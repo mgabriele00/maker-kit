@@ -1,13 +1,25 @@
 # Changelog
 
+## 0.3.0 — unreleased
+
+Projects on any stack.
+
+- New skill `stack-profile`, used by a new phase of app-bootstrap right after the brief: it chooses the stack with the owner, researches current versions, generators, practices and official MCP servers on the web, and writes the project's own profile in `.maker-kit/stack/`, with `docs/STACK.md` generated from it. The bundled Flutter + Firebase profile is still used when that is the choice.
+- Commands are proven before the owner approves them: `stack_profile.py prove` creates the project in a throwaway folder and runs scaffold, generators and checks. A command that did not run, or changed since, cannot be approved without a written reason.
+- MCP servers must be the vendor's own: documented on the vendor's domain, https or an exact package version, no secret in any file. `stack_profile.py check` refuses anything else.
+- Projects on their own profile run their checks with `tool/checks.py`, locally and in CI.
+- Files that a generator can create are created with it: the implementer and the reviewer check it.
+- plan-epic refreshes the research for what the epic touches.
+- brand-design no longer assumes Material 3, and is skipped for projects without a UI.
+
 ## 0.2.0 — unreleased
 
 First step towards projects on any stack. What maker-kit generates for Flutter + Firebase does not change.
 
-- Everything that depends on the technology moved out of the core (skills, agents, templates) into a **stack profile**, `stacks/flutter-firebase/`. A test keeps technology names out of the core templates, the build loop and the agents' instructions. The brand skill still assumes Material 3.
+- Everything that depends on the technology moved out of the core (skills, agents, templates) into a **stack profile**, `stacks/flutter-firebase/`. A test keeps technology names out of the core templates, the build loop and the agents' instructions.
 - `.maker-kit.json` has a `stack` field. Projects without it keep working as `flutter-firebase`.
 - `render.py` completes the core templates with the profile (`--kind generic|guided`, `--only <path>`) and now also creates the guided files.
-- The implementer and the reviewer can use the project's Dart MCP server and the read-only Firebase tools. Their tool list left them out before.
+- The implementer and the reviewer can use MCP servers. Their tool list left them out before.
 - The loop may read the plugin's own files and run its end-of-epic script without a permission prompt, which stopped unattended runs. Subagents run in the foreground so that this permission lasts for the whole run.
 
 ## 0.1.6 — 2026-12-17

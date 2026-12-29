@@ -7,9 +7,9 @@ Usage:
 
 `generic` files are exact; `guided` files are skeletons whose fill markers the
 bootstrap completes. Both come from two folders: the core templates
-(`../templates/<kind>`) and the stack profile (`<plugin>/stacks/<stack>/<kind>`),
-where `<stack>` is the state's "stack" (DEFAULT_STACK when missing: projects made
-before profiles existed). A path that is in both is taken from the profile.
+(`../templates/<kind>`) and the stack profile. The profile is `.maker-kit/stack` next
+to the state file when it exists, otherwise `<plugin>/stacks/<stack>`, where `<stack>`
+is the state's "stack" (DEFAULT_STACK when missing: projects made before profiles). A path that is in both is taken from the profile.
 
 A stack profile also holds `fragments/<name>.md`, the passages the core templates
 include, and `vars.json`, the formats of its vars and the vars its flags require.
@@ -72,10 +72,11 @@ class Stack:
     fragments: dict
 
 
-def load_stack(name: str, stacks: Path = STACKS) -> Stack:
-    """Load the profile called `name`."""
-    root = stacks / name
-    if not re.match(r"^[a-z0-9][a-z0-9-]*$", name) or not root.is_dir():
+def load_stack(name: str, stacks: Path = STACKS, project: Path | None = None) -> Stack:
+    """Load the project's own profile, or the bundled one called `name`."""
+    own = project / ".maker-kit" / "stack" if project else None
+    root = own if own and own.is_dir() else stacks / name
+    if root != own and not (re.match(r"^[a-z0-9][a-z0-9-]*$", name) and root.is_dir()):
         known = ", ".join(sorted(p.name for p in stacks.iterdir() if p.is_dir()))
         raise RenderError(f"unknown stack {name!r} (known: {known})")
     spec = json.loads((root / "vars.json").read_text())
@@ -202,7 +203,7 @@ def main(argv: list[str]) -> int:
         return 64
     try:
         state = json.loads(args.state.read_text())
-        stack = load_stack(state.get("stack") or DEFAULT_STACK)
+        stack = load_stack(state.get("stack") or DEFAULT_STACK, project=args.state.parent)
         written = render_tree(
             [TEMPLATES / args.kind, stack.root / args.kind], args.out, state.get("vars", {}), state.get("flags", {}),
             stack=stack, only=args.only, force=args.force, skip_existing=args.skip_existing,

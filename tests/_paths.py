@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-for folder in ("skills/app-bootstrap/scripts", "skills/brand-design/scripts"):
+for folder in ("skills/app-bootstrap/scripts", "skills/brand-design/scripts", "skills/stack-profile/scripts"):
     path = str(ROOT / folder)
     if path not in sys.path:
         sys.path.insert(0, path)

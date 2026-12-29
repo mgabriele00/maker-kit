@@ -1,0 +1,11 @@
+# {{APP_NAME}} — Continuous integration
+
+Workflow: [.github/workflows/ci.yml](../.github/workflows/ci.yml). Repository: `{{GITHUB_REPO}}`.
+
+On **every push** it installs the toolchain and runs `python3 tool/checks.py`, the same command used locally ([STACK.md](STACK.md)). Components without a scaffold are skipped, so CI is green before T-001. Older runs on a branch are cancelled when a newer push arrives.
+
+<!-- fill S: what CI produces (images, previews, packages), the secrets it needs with the `gh secret set` commands the owner runs, how a deployment happens and who starts it; or "It needs no secrets and deploys nothing." -->
+
+## Who pushes
+
+`/maker-kit:build` commits each approved task on `main` and pushes it immediately (never force).

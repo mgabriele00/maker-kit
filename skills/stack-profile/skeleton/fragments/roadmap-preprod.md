@@ -1,0 +1,1 @@
+**Goal**: make the app safe to publish. **Candidates**: a separate production environment, complete access rules with their tests, backups and restore test, monitoring and alerts, rate limits, privacy policy. <!-- fill T:environments: adjust to the interview's environment plan. -->

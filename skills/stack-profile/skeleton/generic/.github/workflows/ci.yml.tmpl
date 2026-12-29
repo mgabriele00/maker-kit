@@ -1,0 +1,24 @@
+# Runs the project's checks (tool/checks.py) on every push. See docs/CI.md.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+<!-- fill S: official setup actions for the toolchain (same major versions as stack.json, with their cache only if the lock file exists) and the CLIs the checks need -->
+      - name: Checks
+        run: python3 tool/checks.py

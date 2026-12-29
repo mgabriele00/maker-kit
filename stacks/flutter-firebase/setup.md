@@ -1,6 +1,6 @@
 # flutter-firebase: outward setup steps
 
-Used by app-bootstrap. The rules of its phase 4 apply to every step: check first, show the command, ask, run, record in `setup.*`.
+Used by app-bootstrap. The rules of its setup phase apply to every step: check first, show the command, ask, run, record in `setup.*`.
 
 ## Setup
 

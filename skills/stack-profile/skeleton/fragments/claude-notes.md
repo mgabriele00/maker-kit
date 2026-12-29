@@ -1,0 +1,2 @@
+- MCP servers are declared in `.mcp.json` and described in [docs/STACK.md](docs/STACK.md): only the vendors' own, used for reading. Changes to a cloud service go through versioned files in the repository.
+- Permissions are pre-approved in `.claude/settings.json` for the commands of the stack and git-local commands; `git push origin main` is allowed for `/maker-kit:build` after each approved task (never force). Every push runs CI (docs/CI.md).

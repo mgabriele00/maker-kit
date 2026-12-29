@@ -24,7 +24,7 @@ Talk to the owner in their language; repository files follow the project's exist
 
 ## 2. Context
 
-Read: the stack profile's `${CLAUDE_PLUGIN_ROOT}/stacks/<stack>/tasks.md` (`<stack>` is the `stack` of `.maker-kit.json`, `flutter-firebase` when missing), ROADMAP (the epic's goal and candidates, open questions), INDEX and the previous epic's notes (blocked tasks, deviations), the end-of-epic report if the owner pastes it, PRODUCT, GLOSSARY, DOMAIN_RULES, DATA_MODEL, UI_UX, the ADRs, `docs/interview/*.md`. Look at the code that exists (features, engine services, design-system components) so the tasks build on it.
+Read: the stack profile's `tasks.md` (the profile is `.maker-kit/stack` in the project when that folder exists, otherwise `${CLAUDE_PLUGIN_ROOT}/stacks/<stack>`, where `<stack>` is the `stack` of `.maker-kit.json` (`flutter-firebase` when missing)), `docs/STACK.md` if it exists, ROADMAP (the epic's goal and candidates, open questions), INDEX and the previous epic's notes (blocked tasks, deviations), the end-of-epic report if the owner pastes it, PRODUCT, GLOSSARY, DOMAIN_RULES, DATA_MODEL, UI_UX, the ADRs, `docs/interview/*.md`. Look at the code that exists (features, engine services, design-system components) so the tasks build on it.
 
 Play back in ≤ 12 lines: what the epic is for, what exists, what was left open.
 
@@ -33,6 +33,7 @@ Play back in ≤ 12 lines: what the epic is for, what exists, what was left open
 1. Run the `grill-with-docs` interview on the epic (it is user-only, so do what it does: invoke the Skill tool twice, for `maker-kit:grilling` and `maker-kit:domain-modeling`): scope in and out, new rules and their edge cases, data changes and migrations, UI flows, owner-only actions (new services, billing, store accounts). GLOSSARY and ADRs are updated as decisions settle.
 2. Log decisions in `docs/interview/<epic>.md` (`Qn — <title>: <decision>`) after each round.
 3. End only when the owner confirms the shared understanding.
+4. Then invoke the Skill tool with `maker-kit:stack-profile` for its **Refresh**: newer versions, advisories and official tools for what the epic touches, and any technology or service the interview added.
 
 ## 4. Documents
 

@@ -20,7 +20,7 @@ Tasks are what `/maker-kit:build` executes: a fresh Opus planner turns one task 
 
 ## Order (milestones)
 
-The technology comes from the **stack profile**: `${CLAUDE_PLUGIN_ROOT}/stacks/<stack>/tasks.md`, where `<stack>` is the `stack` of `.maker-kit.json` (`flutter-firebase` when missing). Read it now: it details T-001 and the other M0 tasks.
+The technology comes from the **stack profile**: `<profile>/tasks.md`, where `<profile>` is `.maker-kit/stack` in the project when that folder exists, otherwise `${CLAUDE_PLUGIN_ROOT}/stacks/<stack>`, where `<stack>` is the `stack` of `.maker-kit.json` (`flutter-firebase` when missing). Read it now: it details T-001 and the other M0 tasks.
 
 Group tasks into milestones `M0, M1, …`, in this order, skipping what the app does not need:
 

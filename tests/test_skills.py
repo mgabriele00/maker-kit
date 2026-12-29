@@ -42,7 +42,7 @@ class SkillReferencesTest(unittest.TestCase):
 
     def test_skills_that_read_the_profile_may_read_the_plugin_folder(self):
         # Without this grant an unattended run is refused every file outside the project.
-        for name in ("build", "app-bootstrap", "plan-epic", "task-format"):
+        for name in ("build", "app-bootstrap", "plan-epic", "task-format", "stack-profile"):
             self.assertIn("allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**)", frontmatter(SKILLS / name / "SKILL.md"), name)
 
     def test_build_passes_the_stack_notes(self):
@@ -52,13 +52,12 @@ class SkillReferencesTest(unittest.TestCase):
         for name in ("planner", "implementer", "reviewer"):
             self.assertIn("**stack notes**", (ROOT / "agents" / f"{name}.md").read_text())
 
-    def test_agents_reach_mcp_tools_but_no_cloud_writes(self):
+    def test_agents_reach_the_projects_mcp_servers_only(self):
         for name in ("implementer", "reviewer"):
-            tools = re.search(r"^tools: (.*)$", frontmatter(ROOT / "agents" / f"{name}.md"), re.M).group(1).split(", ")
-            self.assertIn("mcp__dart__*", tools)
-            for tool in tools:
-                if "firebase" in tool:
-                    self.assertRegex(tool, r"__firebase_(get|list)_[a-z_]+$")
+            path = ROOT / "agents" / f"{name}.md"
+            self.assertNotRegex(frontmatter(path), r"(?m)^tools:")  # a `tools` list would leave the MCP servers out
+            self.assertRegex(frontmatter(path), r"(?m)^disallowedTools: Agent, Skill,")
+            self.assertIn("Use only the MCP servers the stack notes or `docs/STACK.md` name", path.read_text())
 
     def test_bundled_files_referenced_by_skills_exist(self):
         for skill_file in SKILLS.glob("*/SKILL.md"):

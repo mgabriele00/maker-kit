@@ -4,14 +4,14 @@
     "name": "Gabriele"
   },
   "metadata": {
-    "description": "Gabriele's private Claude Code plugins: maker-kit (Flutter + Firebase app bootstrap and agentic build loop)."
+    "description": "Gabriele's private Claude Code plugins: maker-kit (project bootstrap on any stack and agentic build loop)."
   },
   "plugins": [
     {
       "name": "maker-kit",
       "source": "./",
-      "description": "Brief to Flutter + Firebase project, then an autonomous plan / implement / review loop (Opus plans, Sonnet implements, Opus reviews, each with a clean context).",
-      "version": "0.2.0"
+      "description": "Brief to project on the stack you choose (researched and proven first), then an autonomous plan / implement / review loop (Opus plans, Sonnet implements, Opus reviews, each with a clean context).",
+      "version": "0.3.0"
     }
   ]
 }

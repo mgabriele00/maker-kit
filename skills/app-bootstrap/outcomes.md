@@ -4,7 +4,7 @@ What must be **decided** before the interview ends, and what must **exist** befo
 
 ## Topics to decide
 
-Each topic id is cited by the guided templates (`<!-- fill T:… -->`). The `outcomes.md` of the stack profile (`stacks/<stack>/`) adds the topics, vars, setup steps and files that depend on the technology.
+Each topic id is cited by the guided templates (`<!-- fill T:… -->`). The `outcomes.md` of the stack profile adds the topics, vars, setup steps and files that depend on the technology.
 
 | Topic | Decided means |
 |---|---|
@@ -36,7 +36,7 @@ Written at the project root (committed, no secrets):
   },
   "flags": {},
   "phases": {
-    "brief": "pending", "interview": "pending", "brand": "pending", "setup": "pending",
+    "brief": "pending", "stack": "pending", "interview": "pending", "brand": "pending", "setup": "pending",
     "docs": "pending", "tasks": "pending", "check": "pending", "handoff": "pending"
   },
   "setup": {
@@ -51,6 +51,7 @@ Add to `vars`, `flags` and `setup` the entries listed by the profile. `render.py
 
 - Generic (rendered): `CLAUDE.md`, `.claude/settings.json`, `.gitignore`, `docs/WORKFLOW.md`, `docs/plans/.gitkeep`, `docs/reviews/.gitkeep`, and those of the profile.
 - Guided (filled): `AGENTS.md`, `README.md`, `GLOSSARY.md`, `docs/PRODUCT.md`, `docs/DOMAIN_RULES.md`, `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/UI_UX.md`, `docs/ROADMAP.md`, at least one ADR in `docs/adr/`, the interview log `docs/interview/V0.md`.
-- Brand: `docs/design/logo-mark.svg`, `logo-mark-mono.svg`, `app-icon.svg`, `logo-wordmark.svg`, `README.md`.
+- Stack: `docs/STACK.md`, and `.maker-kit/stack/` unless the profile is a bundled one.
+- Brand (when there is a UI): `docs/design/logo-mark.svg`, `logo-mark-mono.svg`, `app-icon.svg`, `logo-wordmark.svg`, `README.md`.
 - Tasks: `docs/tasks/INDEX.md`, `docs/tasks/V0/T-001-…md` and the rest of V0.
 - `.maker-kit.json` with every phase `done`.

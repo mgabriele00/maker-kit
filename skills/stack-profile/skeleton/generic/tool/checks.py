@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Run this project's checks, component by component.
+
+Usage:
+  python3 tool/checks.py                    every check of every component
+  python3 tool/checks.py --base <commit>    only what changed since <commit> (uncommitted work included)
+  python3 tool/checks.py --component <name> one component (repeatable)
+  python3 tool/checks.py --prepare          only the preparation: install, code generation
+  python3 tool/checks.py --list             print what would run, run nothing
+
+Commands come from `.maker-kit/stack/stack.json`. A component is skipped until its
+manifest exists (before its scaffold task). Output goes to log files; for a failing
+command the end of the log is printed.
+
+Exit codes: 0 all passed, 1 a command failed, 64 bad usage.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+CONFIG = Path(".maker-kit/stack/stack.json")
+TAIL_LINES = 40
+TIMEOUT = 1800
+
+
+def is_document(path: str) -> bool:
+    """Documents never need a component's checks."""
+    return path.startswith("docs/") or path.endswith(".md")
+
+
+def owner(path: str, components: list[dict]) -> str | None:
+    """The component whose folder holds `path` (the deepest one wins)."""
+    best = None
+    for component in components:
+        folder = component["path"].strip("/")
+        if folder in ("", ".") or path == folder or path.startswith(folder + "/"):
+            depth = 0 if folder in ("", ".") else len(folder)
+            if best is None or depth > best[0]:
+                best = (depth, component["name"])
+    return best[1] if best else None
+
+
+def affected(paths: list[str], config: dict) -> set[str]:
+    """Components to check for a change: those touched and, in cascade, those that use them."""
+    components = config["components"]
+    names = {c["name"] for c in components}
+    touched: set[str] = set()
+    for path in paths:
+        if is_document(path):
+            continue
+        name = owner(path, components)
+        if name is None or path.startswith(".maker-kit/"):
+            return names  # shared files: anything may depend on them
+        touched.add(name)
+    while True:
+        more = {c["name"] for c in components if touched & set(c.get("uses", []))} - touched
+        if not more:
+            return touched
+        touched |= more
+
+
+def changed_paths(root: Path, base: str) -> list[str]:
+    """Paths changed since `base`, uncommitted and new files included."""
+    out = []
+    for command in (["git", "diff", "--name-only", "-z", base], ["git", "ls-files", "-z", "--others", "--exclude-standard"]):
+        result = subprocess.run(command, cwd=root, capture_output=True, text=True)
+        if result.returncode:
+            raise SystemExit(f"checks: {result.stderr.strip()}")
+        out += [p for p in result.stdout.split("\0") if p]
+    return out
+
+
+def run(command: str, cwd: Path, log: Path, timeout: int = TIMEOUT) -> tuple[bool, float]:
+    """Run one shell command with its output in `log`; return (passed, seconds)."""
+    start = time.monotonic()
+    with log.open("w") as stream:
+        try:
+            code = subprocess.run(
+                ["bash", "-c", command], cwd=cwd, stdin=subprocess.DEVNULL, stdout=stream,
+                stderr=subprocess.STDOUT, timeout=timeout,
+            ).returncode
+        except subprocess.TimeoutExpired:
+            stream.write(f"\ntimed out after {timeout} s\n")
+            code = 1
+    return code == 0, time.monotonic() - start
+
+
+def plan(config: dict, root: Path, names: set[str], prepare_only: bool, paths: list[str] | None):
+    """Yield (component, step name, command, folder) in order."""
+    for component in config["components"]:
+        folder = root / component["path"]
+        if component["name"] not in names or not (folder / component["manifest"]).exists():
+            continue
+        for command in component.get("prepare", []):
+            yield component["name"], "prepare", command, folder
+        if prepare_only:
+            continue
+        for check in component.get("checks", []):
+            when = check.get("when")
+            if when and paths is not None and not any(p.startswith(tuple(when)) for p in paths):
+                continue
+            yield component["name"], check["name"], check["run"], folder
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--base")
+    parser.add_argument("--component", action="append")
+    parser.add_argument("--prepare", action="store_true")
+    parser.add_argument("--list", action="store_true")
+    parser.add_argument("--root", type=Path, default=Path("."))
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as stop:
+        return 64 if stop.code else 0
+    config = json.loads((args.root / CONFIG).read_text())
+    names = {c["name"] for c in config["components"]}
+    paths = None
+    if args.component:
+        unknown = set(args.component) - names
+        if unknown:
+            print(f"checks: unknown component {', '.join(sorted(unknown))}", file=sys.stderr)
+            return 64
+        names = set(args.component)
+    elif args.base:
+        paths = changed_paths(args.root, args.base)
+        names = affected(paths, config)
+    steps = list(plan(config, args.root, names, args.prepare, paths))
+    if args.list:
+        for component, name, command, folder in steps:
+            print(f"{component}  {name}  ({folder}) {command}")
+        return 0
+    logs = Path(tempfile.mkdtemp(prefix="checks-"))
+    broken: set[str] = set()
+    failed = 0
+    for number, (component, name, command, folder) in enumerate(steps, 1):
+        if component in broken:
+            continue  # its preparation failed: the checks would only repeat the error
+        log = logs / f"{number:02d}-{component}-{name.replace('/', '-').replace(' ', '-')}.log"
+        passed, seconds = run(command, folder, log)
+        print(f"{'ok  ' if passed else 'FAIL'} {component} · {name} · {seconds:.0f} s", flush=True)
+        if not passed:
+            failed += 1
+            if name == "prepare":
+                broken.add(component)
+            print(f"     {command}\n     log: {log}")
+            print("\n".join(log.read_text(errors="replace").splitlines()[-TAIL_LINES:]))
+    print(f"checks: {len(steps)} step(s), {failed} failed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
