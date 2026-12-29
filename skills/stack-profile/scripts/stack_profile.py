@@ -13,7 +13,9 @@ and deletes it at the end (the logs stay when something failed). It works in thi
 order for each component: scaffold (from the root), foundation, the files of
 `.maker-kit/stack/proof/<component>/`, prepare, generators (their `prove` command),
 checks. The files of `proof/project/` are copied to the root first; the checks of the
-whole project run last. The outcome of each command goes to `.maker-kit/stack/proof.json`. A command
+whole project run last. In a project that existed before maker-kit (`"existing": true`
+in stack.json) it starts from a clean clone of the last commit instead: no scaffold,
+no foundation, no proof files. The outcome of each command goes to `.maker-kit/stack/proof.json`. A command
 counts as proven only while its text is the one that ran.
 
 Exit codes: 0 ok, 1 findings or failed commands, 64 bad usage.
@@ -71,6 +73,30 @@ def commands(config: dict):
             yield name, "check", check["run"], check["run"]
     for check in config.get("checks", []):
         yield PROJECT, "check", check["run"], check["run"]
+
+
+def check_allow(item: dict) -> list[str]:
+    """Problems of the list of errors a check accepts."""
+    allow = item.get("allow")
+    if allow is None:
+        return []
+    label = f"check {item.get('name')!r}: `allow`"
+    try:
+        re.compile(allow.get("pattern") or "(")
+    except re.error:
+        return [f"{label} needs a valid `pattern`"]
+    problems = [] if allow.get("reason") else [f"{label} needs a `reason`"]
+    if isinstance(allow.get("known"), list) == isinstance(allow.get("max"), int):
+        problems.append(f"{label} needs either `known` or `max`")
+    return problems
+
+
+def allowances(config: dict) -> dict:
+    """What each check accepts, by (component, command)."""
+    found = {(PROJECT, c["run"]): c for c in config.get("checks", [])}
+    for component in config["components"]:
+        found.update({(component["name"], c["run"]): c for c in component.get("checks", [])})
+    return found
 
 
 def check_contracts(config: dict, names: list[str]) -> list[str]:
@@ -194,6 +220,7 @@ def check(root: Path) -> list[str]:
     components = config.get("components", [])
     if not components:
         return problems + ["stack.json: no components"]
+    existing = config.get("existing", False)
     names = [c.get("name", "") for c in components]
     for component in components:
         label = f"component {component.get('name')!r}"
@@ -202,9 +229,13 @@ def check(root: Path) -> list[str]:
         folder = component.get("path", "")
         if not folder or folder.startswith("/") or ".." in Path(folder).parts:
             problems.append(f"{label}: `path` must be a folder inside the repository")
-        for field in ("technology", "manifest", "scaffold", "checks"):
+        for field in ("technology", "manifest", "checks") + (() if existing else ("scaffold",)):
             if not component.get(field):
                 problems.append(f"{label}: `{field}` missing")
+        if existing and (component.get("scaffold") or component.get("foundation")):
+            problems.append(f"{label}: an existing project has no `scaffold` or `foundation`")
+        for item in component.get("checks", []):
+            problems += [f"{label}: {p}" for p in check_allow(item)]
         for used in component.get("uses", []):
             if used not in names:
                 problems.append(f"{label}: uses unknown component {used!r}")
@@ -223,7 +254,11 @@ def check(root: Path) -> list[str]:
     problems += check_settings(profile, config)
     proof_file = profile / "proof.json"
     proof = json.loads(proof_file.read_text()) if proof_file.exists() else {"results": []}
-    proven = {(r["component"], r["step"], r["run"]) for r in proof["results"] if r["ok"]}
+    accepted = allowances(config)
+    proven = {
+        (r["component"], r["step"], r["run"]) for r in proof["results"]
+        if r["ok"] and r.get("allow") == accepted.get((r["component"], r["run"]), {}).get("allow")
+    }
     excused = {u["run"]: u.get("reason", "") for u in config.get("unproven", [])}
     for name, step, command, written in commands(config):
         if command is not None and (name, step, command) in proven:
@@ -299,11 +334,16 @@ def _prove(root: Path, only: str | None, timeout: int, work: Path) -> int:
     print(f"prove: working in {work}", flush=True)
     project = work / "project"
     logs = work / "logs"
-    project.mkdir()
     logs.mkdir()
-    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=project, check=True)
+    existing = config.get("existing", False)
+    accepted = allowances(config)
+    if existing:
+        subprocess.run(["git", "clone", "-q", "--no-hardlinks", str(root.resolve()), str(project)], check=True)
+    else:
+        project.mkdir()
+        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=project, check=True)
     shared = profile / "proof" / PROJECT
-    if shared.is_dir():
+    if shared.is_dir() and not existing:
         shutil.copytree(shared, project, dirs_exist_ok=True)
     failed = 0
     for component in components:
@@ -312,7 +352,7 @@ def _prove(root: Path, only: str | None, timeout: int, work: Path) -> int:
         for name, step, command, written in commands({"components": [component]}):
             if step not in ("scaffold", "foundation") and not copied:
                 copied = True
-                if overlay.is_dir():
+                if overlay.is_dir() and not existing:
                     shutil.copytree(overlay, project / component["path"], dirs_exist_ok=True)
             if written in excused or command is None:
                 print(f"skip {name} · {step} · {written}", flush=True)
@@ -320,8 +360,11 @@ def _prove(root: Path, only: str | None, timeout: int, work: Path) -> int:
             folder = project if step == "scaffold" else project / component["path"]
             log = logs / f"{len(results):02d}-{name}-{step}.log"
             passed, seconds = (False, 0.0) if not folder.is_dir() else checks.run(command, folder, log, timeout)
-            results.append({"component": name, "step": step, "run": command, "ok": passed, "seconds": round(seconds)})
-            print(f"{'ok  ' if passed else 'FAIL'} {name} · {step} · {seconds:.0f} s · {command}", flush=True)
+            item = accepted.get((name, command), {}) if step == "check" else {}
+            passed, note = checks.judge(item, passed, log.read_text(errors="replace") if log.exists() else "")
+            results.append({"component": name, "step": step, "run": command, "ok": passed, "seconds": round(seconds),
+                            **({"allow": item["allow"]} if item.get("allow") else {})})
+            print(f"{'ok  ' if passed else 'FAIL'} {name} · {step} · {seconds:.0f} s · {command}{' · ' + note if note else ''}", flush=True)
             if not passed:
                 failed += 1
                 print(f"     log: {log}")
@@ -341,7 +384,9 @@ def _prove(root: Path, only: str | None, timeout: int, work: Path) -> int:
             continue
         log = logs / f"{len(results):02d}-{PROJECT}.log"
         passed, seconds = checks.run(check["run"], project, log, timeout)
-        results.append({"component": PROJECT, "step": "check", "run": check["run"], "ok": passed, "seconds": round(seconds)})
+        passed, _ = checks.judge(check, passed, log.read_text(errors="replace"))
+        results.append({"component": PROJECT, "step": "check", "run": check["run"], "ok": passed, "seconds": round(seconds),
+                        **({"allow": check["allow"]} if check.get("allow") else {})})
         print(f"{'ok  ' if passed else 'FAIL'} {PROJECT} · check · {seconds:.0f} s · {check['run']}", flush=True)
         if not passed:
             failed += 1
@@ -407,6 +452,13 @@ def document(config: dict, proof: dict) -> str:
     for name, step, command, written in commands(config):
         state = "yes" if (name, step, command) in passed else f"no: {_cell(reasons.get(written, 'not run'))}"
         lines.append(f"| {name} | {step} | `{_cell(written)}` | {state} |")
+    known = [(name, item) for (name, _), item in allowances(config).items() if item.get("allow")]
+    if known:
+        lines += ["", "## Errors that were already there", "", "They may only decrease.", ""]
+        for name, item in known:
+            allow = item["allow"]
+            count = len(allow["known"]) if "known" in allow else allow["max"]
+            lines.append(f"- {name} · {item['name']}: {count}. {allow['reason']}")
     generators = [(c["name"], g) for c in config["components"] for g in c.get("generators", [])]
     if generators:
         lines += ["", "What each generator is for:", ""]

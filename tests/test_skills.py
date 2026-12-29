@@ -42,7 +42,7 @@ class SkillReferencesTest(unittest.TestCase):
 
     def test_skills_that_read_the_profile_may_read_the_plugin_folder(self):
         # Without this grant an unattended run is refused every file outside the project.
-        for name in ("build", "app-bootstrap", "plan-epic", "task-format", "stack-profile", "domain-modeling"):
+        for name in ("build", "app-bootstrap", "plan-epic", "task-format", "stack-profile", "domain-modeling", "adopt"):
             self.assertIn("allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**)", frontmatter(SKILLS / name / "SKILL.md"), name)
 
     def test_build_passes_the_stack_notes(self):
@@ -65,7 +65,7 @@ class SkillReferencesTest(unittest.TestCase):
                 self.assertTrue((ROOT / name).exists(), f"{skill_file}: {name}")
 
     def test_entry_points_set_their_model(self):
-        expected = {"app-bootstrap": "opus", "plan-epic": "opus", "build": "sonnet"}
+        expected = {"adopt": "opus", "app-bootstrap": "opus", "plan-epic": "opus", "build": "sonnet"}
         for name, model in expected.items():
             front = frontmatter(SKILLS / name / "SKILL.md")
             self.assertIn(f"model: {model}", front, name)

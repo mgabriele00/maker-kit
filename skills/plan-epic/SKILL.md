@@ -18,7 +18,7 @@ Talk to the owner in their language; repository files follow the project's exist
 ## 1. Preconditions
 
 1. `AGENTS.md`, `docs/WORKFLOW.md`, `docs/ROADMAP.md`, `docs/tasks/INDEX.md` must exist; otherwise say this is not a maker-kit project and stop.
-2. Working tree clean, on `main`, `git pull --ff-only origin main`.
+2. `<branch>` is `vars.BRANCH` of `.maker-kit.json` (`main` when missing), `<base>` is `vars.BASE_BRANCH`. Working tree clean, on `<branch>`, `git pull --ff-only origin <branch>`. When they differ, the pull request of the previous epic must be merged (ask the owner if it is not); then `git fetch origin` and `git merge origin/<base>`. Resolve conflicts only in `docs/`; for any other, stop and report.
 3. The last epic in INDEX must be `awaiting owner approval` or `approved`. If it is `in_progress`, stop: tasks remain (suggest `/maker-kit:build`). If a task is `escalated`, stop and point to it.
 4. Ask the owner to confirm the approval of the previous epic, then set it `approved` in INDEX.
 
@@ -47,4 +47,4 @@ Update in place, keeping numbering stable (never reuse a BR or ADR number): PROD
 
 ## 6. Commit
 
-`git add -A`, commit `docs(<epic>): plan epic <epic>` with the attribution lines this session requires, and with the owner's yes `git push origin main`. Tell the owner the next step is `/maker-kit:build --dry-run`, then `/maker-kit:build`.
+`git add -A`, commit `docs(<epic>): plan epic <epic>` with the attribution lines this session requires, and with the owner's yes `git push origin <branch>`. Tell the owner the next step is `/maker-kit:build --dry-run`, then `/maker-kit:build`.

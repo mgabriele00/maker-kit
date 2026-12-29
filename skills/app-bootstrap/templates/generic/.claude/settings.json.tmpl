@@ -32,14 +32,22 @@
       "Bash(ls:*)",
       "Bash(cat:*)",
       "Bash(mkdir:*)",
-      "Bash(git push origin main)",
-      "Bash(git pull --ff-only origin main)",
+      "Bash(git push origin {{BRANCH}})",
+      "Bash(git pull --ff-only origin {{BRANCH}})",
+{{#PR}}
+      "Bash(gh pr create:*)",
+      "Bash(gh pr view:*)",
+{{/PR}}
       "Bash(gh run list:*)",
       "Bash(gh run view:*)",
       "Bash(gh run watch:*)"
     ],
     "deny": [
 {{> settings-deny}}
+{{#PR}}
+      "Bash(git push origin {{BASE_BRANCH}}*)",
+      "Bash(gh pr merge:*)",
+{{/PR}}
       "Bash(git push)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",

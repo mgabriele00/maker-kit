@@ -1,6 +1,6 @@
 ---
 name: stack-profile
-description: Choose a project's technology with the owner, research it on the web, prove its commands in a throwaway folder and write the stack profile the other maker-kit skills use. Used by app-bootstrap (stack phase) and plan-epic (refresh, or a new technology).
+description: Choose a project's technology with the owner, research it on the web, prove its commands in a throwaway folder and write the stack profile the other maker-kit skills use. Used by app-bootstrap (stack phase), adopt (existing project) and plan-epic (refresh, or a new technology).
 argument-hint: "[technologies and services, if already chosen]"
 allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**) Bash(python3 ${CLAUDE_PLUGIN_ROOT}/skills/stack-profile/scripts/stack_profile.py *)
 ---
@@ -93,6 +93,23 @@ Changes to a service (schema, policies, functions) are files in the repository a
 1. `<script> write`, then `<script> check` until it prints `0 finding(s)`. Fix the profile, never the script.
 2. Show the owner, in one screen: components and versions, the main generators, checks and how long they take, each service with its MCP server, address, sign-in and whether it is reading only, what is unproven, what they must do themselves. Ask for approval or changes.
 3. After the yes set `stack` in `.maker-kit.json` to the profile's `name`. Record the choice in an ADR through the `maker-kit:domain-modeling` rules.
+
+## Existing project (from adopt)
+
+The stack is the one in the repository. Differences from the sections above:
+
+- **§1**: nothing to choose. Components, versions and services come from manifests, lock files and configuration. What they do not settle (a dependency nobody uses, two tools for one job, a service that may be abandoned) is a doubt: ask with `maker-kit:grilling`. Always write an own profile, also when the technologies are those of a bundled one: its structure may not be the project's. The bundled files can serve as examples.
+- **§2**: research the versions the project **uses**: their documentation, generators, end of support, known vulnerabilities. Newer versions and better tools are proposals for the roadmap, not changes.
+- **§3**: same rules. MCP servers the project already has are kept; one that is not the vendor's own is pointed out to the owner.
+- **§4**: in `stack.json` set `"existing": true`; components have no `scaffold` and no `foundation`, and there are no proof files. `checks` are the commands the project already uses (scripts, CI). A kind of check it lacks is a proposed task, not an addition. In `tasks.md` replace T-001 with what an existing project needs; in the other files describe the conventions the code follows.
+- **§5**: `prove` works on a clean clone of the last commit, so it also shows what a new machine would miss (an untracked file, a variable). A check that fails for errors that were already there gets, after you have read its log:
+
+  ```json
+  {"name": "lint", "run": "npm run lint", "allow": {"pattern": "^.*error .*$", "max": 37, "reason": "existing lint errors, see T-004"}}
+  {"name": "tests", "run": "npm test", "allow": {"pattern": "^FAIL (\\S+)", "known": ["src/a.test.ts"], "reason": "fails since before, D-012"}}
+  ```
+
+  `known` for tests, by name; `max` for long lists of lint or type errors. Prefer the tool's own baseline when the project already has one. When you cannot tell why a check fails, ask. A check that cannot run here goes in `unproven`.
 
 ## Refresh (from plan-epic)
 

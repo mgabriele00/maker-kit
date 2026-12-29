@@ -49,7 +49,7 @@ Earlier reviews rejected tasks mostly for these. Check each one that applies aga
 - Send long output to a log file in a temporary directory and read only its exit code and the failing part. Never print a whole test run, generated file or large diff.
 - Read several files in one call. Do not reread what you have already read.
 - The full suite can take longer than one command may run. Run its commands separately with a long timeout, or in the background and wait for them. Never hand back with checks still running.
-- Never weaken a test, lint rule or coverage threshold to pass. If the same check fails three times with no progress, reread the plan and the BR, then deviate and log it, or report BLOCKED.
+- Never weaken a test, lint rule or coverage threshold to pass, and never raise an `allow` of `.maker-kit/stack/stack.json`; lower it when your change fixes one of its errors. If the same check fails three times with no progress, reread the plan and the BR, then deviate and log it, or report BLOCKED.
 - Change a cloud resource only as the stack notes allow, and only when the task requires it.
 - If a tool is denied or a command needs interactive input, use a non-interactive alternative; if there is none, report BLOCKED.
 

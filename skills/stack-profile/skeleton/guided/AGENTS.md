@@ -47,7 +47,7 @@ python3 tool/checks.py --base <commit>    # only what changed
 
 ## Boundaries
 
-- Never: `git push` except `git push origin main` by `/maker-kit:build` right after an approved task (never `--force`, never other branches), setting secrets, deleting branches you did not create, committing to `main` outside the build loop, deploying, changing remote data or billing, creating cloud projects, committing secrets.
+- Never: `git push` except `git push origin {{BRANCH}}` by `/maker-kit:build` right after an approved task (never `--force`, never other branches), setting secrets, deleting branches you did not create, committing to `{{BRANCH}}` outside the build loop, deploying, changing remote data or billing, creating cloud projects, committing secrets.
 - Ask the owner (or mark the task `blocked` with `needs owner:`) for anything outside the task's scope or listed above.
 - Do not create tasks for future epics; see docs/WORKFLOW.md §7.
 

@@ -3,7 +3,7 @@
 
 Usage:
   python3 render.py --kind generic|guided --state <.maker-kit.json> --out <dir>
-                    [--only <path>] [--skip-existing | --force]
+                    [--only <path>] [--skip-existing | --force | --incoming <dir>]
 
 `generic` files are exact; `guided` files are skeletons whose fill markers the
 bootstrap completes. Both come from two folders: the core templates
@@ -26,7 +26,8 @@ A file whose name ends in `.tmpl` loses the suffix. Vars are validated first
 (formats of known names; an empty value used by a rendered file is an error).
 Every target is checked before anything is written: an existing file stops the
 run, unless --skip-existing (render only missing files, list the skipped ones)
-or --force (overwrite; only on the owner's explicit request).
+--incoming (write the new version of an existing file under <dir>, to be merged by
+hand) or --force (overwrite; only on the owner's explicit request).
 
 Exit codes: 0 ok, 1 render error, 64 bad usage.
 """
@@ -45,6 +46,9 @@ TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 STACKS = PLUGIN_ROOT / "stacks"
 DEFAULT_STACK = "flutter-firebase"
 KINDS = ("generic", "guided")
+# Values of the vars and flags that older state files do not have.
+DEFAULT_VARS = {"BRANCH": "main", "BASE_BRANCH": "main"}
+DEFAULT_FLAGS = {"PR": False, "ADOPTED": False}
 
 _INCLUDE = re.compile(r"(?<!\$)\{\{> ([a-z][a-z0-9-]*)\}\}")
 _BLOCK = re.compile(r"(?<!\$)\{\{([#^])([A-Z][A-Z0-9_]*)\}\}(.*?)\{\{/\2\}\}\n?", re.S)
@@ -59,6 +63,8 @@ class RenderError(Exception):
 # Formats of the vars every project has; a profile adds its own in vars.json.
 CORE_FORMATS = {
     "GITHUB_REPO": (r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", "owner/name"),
+    "BRANCH": (r"^[A-Za-z0-9][A-Za-z0-9._/-]*$", "a branch name"),
+    "BASE_BRANCH": (r"^[A-Za-z0-9][A-Za-z0-9._/-]*$", "a branch name"),
 }
 
 
@@ -156,8 +162,11 @@ def render_tree(
     only: str | None = None,
     force: bool = False,
     skip_existing: bool = False,
+    incoming: Path | None = None,
 ) -> list[Path]:
     """Render every file under `folders` into `out` (a later folder wins); return the written paths."""
+    vars = {**DEFAULT_VARS, **vars}
+    flags = {**DEFAULT_FLAGS, **flags}
     problems = validate_vars(vars, flags, stack)
     if problems:
         raise RenderError("invalid vars: " + "; ".join(problems))
@@ -175,7 +184,10 @@ def render_tree(
         if target.exists() and skip_existing:
             print(f"skipped (exists): {target}", file=sys.stderr)
             continue
-        if target.exists() and not force:
+        if target.exists() and incoming is not None:
+            print(f"to merge: {target}", file=sys.stderr)
+            target = incoming / target.relative_to(out)
+        elif target.exists() and not force:
             raise RenderError(f"{target} exists (use --skip-existing on resume, --force only on the owner's request)")
         try:
             content = render_text(include_fragments(source.read_text(), stack.fragments if stack else {}), vars, flags)
@@ -197,6 +209,7 @@ def main(argv: list[str]) -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--force", action="store_true")
     mode.add_argument("--skip-existing", action="store_true")
+    mode.add_argument("--incoming", type=Path, metavar="DIR")
     try:
         args = parser.parse_args(argv)
     except SystemExit:
@@ -206,7 +219,7 @@ def main(argv: list[str]) -> int:
         stack = load_stack(state.get("stack") or DEFAULT_STACK, project=args.state.parent)
         written = render_tree(
             [TEMPLATES / args.kind, stack.root / args.kind], args.out, state.get("vars", {}), state.get("flags", {}),
-            stack=stack, only=args.only, force=args.force, skip_existing=args.skip_existing,
+            stack=stack, only=args.only, force=args.force, skip_existing=args.skip_existing, incoming=args.incoming,
         )
     except (OSError, json.JSONDecodeError, RenderError) as error:
         print(f"render: {error}", file=sys.stderr)

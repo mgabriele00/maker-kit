@@ -43,11 +43,23 @@ Projects created with maker-kit declare the plugin in `.claude/settings.json`, s
 | Command | Model | When |
 |---|---|---|
 | `/maker-kit:app-bootstrap <brief>` | Opus | Once, in an empty folder holding the brief. Stack → interview → brand → GitHub repo and cloud services (each outward action after your yes) → docs → V0 tasks → first push. Resumable. |
+| `/maker-kit:adopt [notes]` | Opus | Once, in a project that already exists. Survey → stack and checks as they are → rules and documents deduced from the code, with an interview on every doubt → first epic. It changes no code. Resumable. |
 | `/maker-kit:build [T-xxx \| --only T-xxx \| --dry-run]` | Sonnet | To build the current epic. Orchestrates `maker-kit:planner` (Opus), `maker-kit:implementer` (Sonnet) and `maker-kit:reviewer` (Opus), each with a clean context, and moves from task to task by itself. At the end of the epic it fixes the minor findings the reviews left open, then stops. It also stops on an escalation. |
 | `/maker-kit:plan-epic [epic]` | Opus | After you approve an epic: interview on the next one, docs update, its tasks. |
 | `/maker-kit:grill-with-docs`, `/maker-kit:grill-me` | session | Ad-hoc interviews on a design or a change. |
 | `/maker-kit:stack-profile` | session | Research and prove a stack, or refresh the one of a project. |
 | `/maker-kit:brand-design` | session | Rebrand an existing project. |
+
+## Existing projects
+
+`/maker-kit:adopt` brings a project you already have to the same way of working:
+
+- **It never guesses.** What the code *is* (versions, tables, routes) is read with file and line. What it is *for* (rules, permissions, whether a behaviour is wanted) is always confirmed by you, and every doubt goes through the `grill-me` interview. A script refuses to close the adoption while one is open.
+- **It changes no code.** It works on a branch and writes only documents and settings, merged with yours. Bugs and gaps become the tasks of a first epic.
+- **It accepts the state of things.** Errors that are already there are recorded: they do not stop the loop, and they can only decrease.
+- **It respects your releases.** When a push to the default branch deploys, or the branch is protected, the loop works on a `maker-kit` branch and opens one pull request per epic, which you merge.
+
+One repository at a time.
 
 ## Any stack
 

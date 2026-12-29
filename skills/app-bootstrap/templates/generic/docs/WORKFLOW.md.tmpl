@@ -30,7 +30,7 @@ todo ──plan──▶ planned ──implement──▶ in_progress ──subm
 
 ## 3. The loop (one task)
 
-Select → plan → implement → review (at most **3 rounds**) → one commit pushed to `main` → next task. The steps, the plan and review formats and the prompts are defined in the plugin (`/maker-kit:build` and its agents), so they improve with plugin updates; this file holds what is specific to this project.
+Select → plan → implement → review (at most **3 rounds**) → one commit pushed to `{{BRANCH}}` → next task. The steps, the plan and review formats and the prompts are defined in the plugin (`/maker-kit:build` and its agents), so they improve with plugin updates; this file holds what is specific to this project.
 
 - **Size**: each task file has `size: S | M | L`. S tasks follow an existing pattern and get a mini-plan from the implementer; M and L tasks get a plan from the planner. The review and the Definition of Done are the same for all.
 - **Checks**: the implementer runs the full suite (§5) before the first review. The reviewer runs it once, right before approving. Rounds 2 and 3 review only what changed.
@@ -55,6 +55,10 @@ Before T-001 exists, only the commands that apply are run.
 ## Definition of Done
 
 A task is done only when **all** hold:
+{{#ADOPTED}}
+
+This project existed before maker-kit. The points below apply to the code a task adds or changes; the rest is not to be cleaned up along the way. Errors that were already there are listed as `allow` in `.maker-kit/stack/stack.json`: a task may lower that list, never raise it.
+{{/ADOPTED}}
 
 1. Every acceptance criterion of the task is met, with evidence (test or reviewer verification).
 {{> done-quality}}
@@ -65,12 +69,12 @@ A task is done only when **all** hold:
 
 ## 6. Git
 
-- Work happens directly on **`main`**: one commit per approved task, pushed immediately. There are no epic branches (they would duplicate CI runs). The epic's state is tracked in INDEX.md, and the end-of-epic approval is the owner's sign-off there.
+- Work happens directly on **`{{BRANCH}}`**: one commit per approved task, pushed immediately. There are no epic branches (they would duplicate CI runs). The epic's state is tracked in INDEX.md, and the end-of-epic approval is the owner's sign-off there.
 - **One commit per approved task**, containing code, tests, docs, the plan and the review:
   `feat(T-xxx): <title>` (or `chore`/`fix`/`docs` when more accurate), body = 2–5 lines of what changed + `Refs: BR-…`, plus the attribution trailer required by the session.
-- After every approved task (and after a blocked marker or a CI fix), `git push origin main` (plain push; never `--force`). Escalation commits and the `escalated/*` and `blocked/*` branches stay local.
+- After every approved task (and after a blocked marker or a CI fix), `git push origin {{BRANCH}}` (plain push; never `--force`). Escalation commits and the `escalated/*` and `blocked/*` branches stay local.
 - If a push is rejected (remote ahead), stop the loop and report: the owner decides. Never force, never rewrite pushed history; work of a blocked or escalated task stays on a local branch.
-- Every push runs CI (docs/CI.md). A red CI run on `main` is a regression: the next loop iteration fixes it first, as a `fix(T-xxx)` commit for the task that broke it.
+- Every push runs CI (docs/CI.md). A red CI run on `{{BRANCH}}` is a regression: the next loop iteration fixes it first, as a `fix(T-xxx)` commit for the task that broke it.
 
 ## 7. End of epic
 
@@ -79,6 +83,9 @@ When no eligible task remains:
 1. If every task is `done`: the minor findings left open by the reviews become cleanup tasks of the same epic (section "Cleanup" in INDEX), which the loop builds and reviews like the others. This happens once per epic.
 2. When those are `done` too: wait for a green CI run on the last push, then update INDEX epic status to `awaiting owner approval`.
 3. Print the **epic report**: done tasks (count, commits), blocked tasks with reasons, tasks waiting on blocked ones, owner-only actions, notable deviations, suggested follow-ups.
+{{#PR}}
+4. The epic goes to `{{BASE_BRANCH}}` with a pull request opened by the loop and merged by the owner. Agents never merge it.
+{{/PR}}
 4. **Stop.** Do not plan or create tasks for the next epic. The owner approves; then `/maker-kit:plan-epic` (an interview with `grill-with-docs`) revises [ROADMAP.md](ROADMAP.md) and creates the next epic's tasks.
 
 ## 8. Resuming

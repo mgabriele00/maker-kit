@@ -10,7 +10,8 @@ Usage:
   python3 tool/checks.py --matrix           print the components that exist, as JSON (for CI)
 
 Commands come from `.maker-kit/stack/stack.json`. A component is skipped until its
-manifest exists (before its scaffold task). `project` is the name of the checks that
+manifest exists (before its scaffold task). A check with `allow` has errors that
+were there before: it passes while it finds no others. `project` is the name of the checks that
 need several components together: they run last, from the repository root, once every
 component exists. Output goes to log files; for a failing
 command the end of the log is printed. When everything passes the logs are deleted.
@@ -23,6 +24,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -138,8 +140,33 @@ def selected(checks: list[dict], paths: list[str] | None):
             yield check
 
 
+def judge(check: dict, passed: bool, output: str) -> tuple[bool, str]:
+    """(passed, note) once the errors that were already there are taken into account.
+
+    `allow.pattern` finds one error per line of the output. Either `known` lists the
+    accepted ones (the first group of the pattern, or the whole match) or `max` is
+    how many there may be. A failure without any such line is a failure.
+    """
+    allow = check.get("allow")
+    if passed or not allow:
+        return passed, "remove its `allow`: nothing is left to accept" if allow else ""
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", output)
+    found = [m.group(1) if m.groups() else m.group(0) for m in re.finditer(allow["pattern"], plain, re.M)]
+    if not found:
+        return False, "failed without any known error"
+    if "known" in allow:
+        new = sorted(set(found) - set(allow["known"]))
+        gone = set(allow["known"]) - set(found)
+        if new:
+            return False, "new errors: " + ", ".join(new[:10])
+        return True, f"{len(set(found))} known errors" + (f", {len(gone)} fixed: remove them from `allow`" if gone else "")
+    if len(found) > allow["max"]:
+        return False, f"{len(found)} errors, {allow['max']} were there before"
+    return True, f"{len(found)} known errors" + (f": lower `max` to {len(found)}" if len(found) < allow["max"] else "")
+
+
 def plan(config: dict, root: Path, names: set[str], prepare_only: bool, paths: list[str] | None):
-    """Yield (component, step name, command, folder) in order."""
+    """Yield (component, step name, command, folder, check) in order."""
     together = PROJECT in names and PROJECT in available(config, root)
     for component in config["components"]:
         folder = root / component["path"]
@@ -147,14 +174,14 @@ def plan(config: dict, root: Path, names: set[str], prepare_only: bool, paths: l
         if not exists(component, root) or not (chosen or together):
             continue  # the checks of the whole project need every component prepared
         for command in component.get("prepare", []):
-            yield component["name"], "prepare", command, folder
+            yield component["name"], "prepare", command, folder, {}
         if prepare_only or not chosen:
             continue
         for check in selected(component.get("checks", []), paths):
-            yield component["name"], check["name"], check["run"], folder
+            yield component["name"], check["name"], check["run"], folder, check
     if together and not prepare_only:
         for check in selected(config["checks"], paths):
-            yield PROJECT, check["name"], check["run"], root
+            yield PROJECT, check["name"], check["run"], root, check
 
 
 def main(argv: list[str]) -> int:
@@ -188,18 +215,19 @@ def main(argv: list[str]) -> int:
             names.add(PROJECT)
     steps = list(plan(config, args.root, names, args.prepare, paths))
     if args.list:
-        for component, name, command, folder in steps:
+        for component, name, command, folder, _ in steps:
             print(f"{component}  {name}  ({folder}) {command}")
         return 0
     logs = Path(tempfile.mkdtemp(prefix="checks-"))
     broken: set[str] = set()
     failed = 0
-    for number, (component, name, command, folder) in enumerate(steps, 1):
+    for number, (component, name, command, folder, check) in enumerate(steps, 1):
         if component in broken or (component == PROJECT and broken):
             continue  # its preparation failed: the checks would only repeat the error
         log = logs / f"{number:02d}-{component}-{name.replace('/', '-').replace(' ', '-')}.log"
         passed, seconds = run(command, folder, log)
-        print(f"{'ok  ' if passed else 'FAIL'} {component} · {name} · {seconds:.0f} s", flush=True)
+        passed, note = judge(check, passed, log.read_text(errors="replace"))
+        print(f"{'ok  ' if passed else 'FAIL'} {component} · {name} · {seconds:.0f} s{' · ' + note if note else ''}", flush=True)
         if not passed:
             failed += 1
             if name == "prepare":

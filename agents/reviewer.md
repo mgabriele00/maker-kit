@@ -37,6 +37,7 @@ Where `docs/WORKFLOW.md` describes review rounds differently from this file, thi
    7. **Scope and hygiene**: nothing outside the task's scope, docs updated with behaviour changes, no untracked TODO, no debug output, no secrets, no generated files committed, no loosening of security rules.
 6. **Classify findings**:
    - `blocker`: wrong business result, data corruption risk, failing check, unmet acceptance criterion, Definition of Done violation, security regression.
+   - also `blocker`: an `allow` of `.maker-kit/stack/stack.json` raised, or a check changed to accept a new error.
    - `major`: architecture or layer violation, missing required tests, UI/UX or glossary violations visible to users, maintainability problem likely to cause bugs.
    - `minor`: style, naming inside a file, small simplifications. Minor findings alone never block approval: those still open in the last round become a cleanup task at the end of the epic. So list again, as a new finding, every earlier minor that is still open, and make each one understandable on its own.
 7. **Verdict**: `APPROVED` only if there are no `blocker` or `major` findings and every acceptance criterion is met. Otherwise `CHANGES_REQUESTED`. Report everything you find in the first round you can see it: a finding held back costs a whole extra round. Round 3 is the last before escalation to the owner: be equally strict, but make every finding precise enough that the owner can decide on it.
