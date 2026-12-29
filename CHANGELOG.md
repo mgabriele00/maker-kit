@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 — unreleased
+## 0.4.0 — 2026-12-29
 
 Projects with several components: a frontend with its API, or microservices in different languages, in one repository.
 
@@ -10,7 +10,7 @@ Projects with several components: a frontend with its API, or microservices in d
 - Tasks name the components they change (`components:`), checked by `check_docs.py`. Foundation tasks include a thin path through all the components before any feature.
 - Guide for the choices that matter with several components: data ownership, compatible contracts, retries, events.
 
-## 0.3.0 — unreleased
+## 0.3.0 — 2026-12-29
 
 Projects on any stack.
 
@@ -22,7 +22,7 @@ Projects on any stack.
 - plan-epic refreshes the research for what the epic touches.
 - brand-design no longer assumes Material 3, and is skipped for projects without a UI.
 
-## 0.2.0 — unreleased
+## 0.2.0 — 2026-12-29
 
 First step towards projects on any stack. What maker-kit generates for Flutter + Firebase does not change.
 

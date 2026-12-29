@@ -2,6 +2,8 @@
 
 The commands, versions and sources are in `docs/STACK.md`.
 
+`python3 tool/checks.py` prints one line per step and the end of the log of what fails. Run it as it is, from the repository root, without redirecting its output or joining other commands to it: that is the form the permissions allow.
+
 ## Planner
 
 - For every file to create, look for a generator in `docs/STACK.md` first and put its command in Steps.

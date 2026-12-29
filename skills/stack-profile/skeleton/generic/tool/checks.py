@@ -13,7 +13,7 @@ Commands come from `.maker-kit/stack/stack.json`. A component is skipped until i
 manifest exists (before its scaffold task). `project` is the name of the checks that
 need several components together: they run last, from the repository root, once every
 component exists. Output goes to log files; for a failing
-command the end of the log is printed.
+command the end of the log is printed. When everything passes the logs are deleted.
 
 Exit codes: 0 all passed, 1 a command failed, 64 bad usage.
 """
@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -205,6 +206,8 @@ def main(argv: list[str]) -> int:
                 broken.add(component)
             print(f"     {command}\n     log: {log}")
             print("\n".join(log.read_text(errors="replace").splitlines()[-TAIL_LINES:]))
+    if not failed:
+        shutil.rmtree(logs, ignore_errors=True)
     print(f"checks: {len(steps)} step(s), {failed} failed")
     return 1 if failed else 0
 
