@@ -1,6 +1,6 @@
 # maker-kit
 
-A Claude Code plugin that turns a product brief into an app **on the stack you choose**, from a mobile app to a set of microservices, built by an autonomous agent loop: an Opus planner writes the plan of each medium or large task, a fresh Sonnet implementer builds it, a fresh Opus reviewer reviews it (at most 3 rounds, then the owner decides), and every approved task is one commit pushed to `main` and checked in GitHub Actions.
+A Claude Code plugin that takes a product brief, or **a project you already have**, and builds it on any stack, from a mobile app to a set of microservices, with an autonomous agent loop: an Opus planner writes the plan of each medium or large task, a fresh Sonnet implementer builds it, a fresh Opus reviewer reviews it (at most 3 rounds, then the owner decides), and every approved task is one commit, pushed to the working branch and checked by your CI.
 
 It packages a complete way of working: a stack researched on the web and proven before you approve it, a relentless interview that writes the glossary and ADRs as it goes, a brand chosen from visual proposals, a full documentation set the agents follow, detailed tasks per epic, and the build loop.
 
@@ -11,7 +11,8 @@ Works on macOS, Linux and Windows (Windows: run Claude Code inside WSL, or with 
 | Needed | For |
 |---|---|
 | [Claude Code](https://claude.com/claude-code) | the plugin host |
-| `git` and the GitHub CLI `gh` (logged in: `gh auth login`) | the repo, pushes, CI status |
+| `git` | everything |
+| The GitHub CLI `gh` (logged in: `gh auth login`) | the repository, CI status and pull requests; an existing project without GitHub can do without it |
 | Python 3.9+ | the plugin's scripts and the projects' `tool/checks.py` |
 | The tools of your stack | proving its commands and building the app; the bootstrap tells you what is missing |
 
@@ -36,14 +37,14 @@ In Claude Code, once per machine:
 
 If a clone fails on authentication: `gh auth login && gh auth setup-git`, and set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` if your SSH has no GitHub key.
 
-Projects created with maker-kit declare the plugin in `.claude/settings.json`, so Claude Code offers to install it when anyone opens them on another machine.
+Projects created or adopted with maker-kit declare the plugin in `.claude/settings.json`, so Claude Code offers to install it when anyone opens them on another machine.
 
 ## Use
 
 | Command | Model | When |
 |---|---|---|
 | `/maker-kit:app-bootstrap <brief>` | Opus | Once, in an empty folder holding the brief. Stack → interview → brand → GitHub repo and cloud services (each outward action after your yes) → docs → V0 tasks → first push. Resumable. |
-| `/maker-kit:adopt [notes]` | Opus | Once, in a project that already exists. Survey → stack and checks as they are → rules and documents deduced from the code, with an interview on every doubt → first epic. It changes no code. Resumable. |
+| `/maker-kit:adopt [notes]` | Opus | Once, in a project that already exists. Survey → stack and checks as they are → rules and documents deduced from the code, with an interview on every doubt → first epic. It changes no code of the app. Resumable. |
 | `/maker-kit:build [T-xxx \| --only T-xxx \| --dry-run]` | Sonnet | To build the current epic. Orchestrates `maker-kit:planner` (Opus), `maker-kit:implementer` (Sonnet) and `maker-kit:reviewer` (Opus), each with a clean context, and moves from task to task by itself. At the end of the epic it fixes the minor findings the reviews left open, then stops. It also stops on an escalation. |
 | `/maker-kit:plan-epic [epic]` | Opus | After you approve an epic: interview on the next one, docs update, its tasks. |
 | `/maker-kit:grill-with-docs`, `/maker-kit:grill-me` | session | Ad-hoc interviews on a design or a change. |
@@ -55,9 +56,11 @@ Projects created with maker-kit declare the plugin in `.claude/settings.json`, s
 `/maker-kit:adopt` brings a project you already have to the same way of working:
 
 - **It never guesses.** What the code *is* (versions, tables, routes) is read with file and line. What it is *for* (rules, permissions, whether a behaviour is wanted) is always confirmed by you, and every doubt goes through the `grill-me` interview. A script refuses to close the adoption while one is open.
-- **It changes no code.** It works on a branch and writes only documents and settings, merged with yours. Bugs and gaps become the tasks of a first epic.
-- **It accepts the state of things.** Errors that are already there are recorded: they do not stop the loop, and they can only decrease.
-- **It respects your releases.** When a push to the default branch deploys, or the branch is protected, the loop works on a `maker-kit` branch and opens one pull request per epic, which you merge.
+- **It changes no code of the app.** It works on a branch and writes only documents, settings and its check runner (`tool/checks.py`), next to what you have. Before you approve them, it shows the changes to files that existed, permissions included. Bugs and gaps become the tasks of a first epic.
+- **It accepts the state of things.** Checks run on a clean clone. Errors that are already there are recorded in `.maker-kit/stack/stack.json`: they do not stop the loop, and they can only decrease.
+- **It respects your releases.** When a push to the default branch deploys, or the branch is protected, the loop works on a `maker-kit` branch and you bring each epic to the default branch: with a pull request the loop opens on GitHub, or with a merge of your own.
+
+Start with `/maker-kit:build --only <task>` on a small task before running a whole epic. If you stop halfway, the same command resumes.
 
 One repository at a time.
 
@@ -78,7 +81,7 @@ From then on the agents create files with those generators and the reviewer reje
 Inside the plugin:
 
 - `skills/grilling`, `skills/domain-modeling`, `skills/grill-with-docs`, `skills/grill-me`: the interview skills.
-- `skills/task-format`: how tasks and the index are written (used by app-bootstrap and plan-epic).
+- `skills/task-format`: how tasks and the index are written (used by app-bootstrap, adopt and plan-epic).
 - `skills/app-bootstrap/templates/generic`: technology-neutral files rendered with the project's values (WORKFLOW, settings and permissions).
 - `skills/app-bootstrap/templates/guided`: document skeletons the bootstrap fills from the interview.
 - `stacks/<stack>`: a **stack profile**, everything that depends on the technology. `flutter-firebase` is bundled; for other stacks the bootstrap writes one with the same shape in the project.
@@ -87,16 +90,17 @@ Inside the plugin:
   - `generic/`, `guided/`: files added to the core templates (CI workflow, Firebase config, layer checker, architecture, UI/UX…);
   - `fragments/`: the passages the core templates include with `{{> name}}`; `vars.json`: formats of the profile's variables.
 - `skills/app-bootstrap/scripts`: `render.py` (templates), `check_docs.py` (links, BR/ADR ids, task graph, leftovers).
+- `skills/adopt/scripts/adopt.py`: what is in an existing repository, the deductions still to settle, and the checks that close an adoption.
 - `skills/stack-profile/skeleton`: the empty profile; `scripts/stack_profile.py`: registry lookup, proof and checks of a profile.
 - `skills/brand-design/scripts/contrast_check.py`: WCAG AA check of the colour tokens.
 - `skills/task-format/sizing.md`: how a task gets its size (S, M or L). S skips the Opus planner; tasks without a size get one when the loop reaches them.
 - `agents/planner.md`, `agents/implementer.md`, `agents/reviewer.md`: the subagents of the build loop.
 
-Safety: the build loop pushes only `main`, never forces, never sets secrets, never creates cloud projects, deploys nothing (with Firebase: only rules and indexes, and it may register the app's own Android/iOS apps with `flutterfire configure`). Only `app-bootstrap` creates cloud resources, one confirmed command at a time; billing and secrets stay with the owner.
+Safety: the build loop pushes only the working branch (`main` in new projects), never forces, never merges pull requests, never sets secrets, never creates cloud projects, deploys nothing (with Firebase: only rules and indexes, and it may register the app's own Android/iOS apps with `flutterfire configure`). Only `app-bootstrap` creates cloud resources, one confirmed command at a time; billing and secrets stay with the owner.
 
 ## Update
 
-`/plugin marketplace update maker-kit` (or turn on auto-update for the marketplace in `/plugin`). Projects keep the docs they were generated with; the skills and agents update for all projects.
+`/plugin marketplace update maker-kit` (or turn on auto-update for the marketplace in `/plugin`). Projects keep the docs and settings they were generated with; the skills and agents update for all projects.
 
 ## Develop
 

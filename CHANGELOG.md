@@ -4,7 +4,9 @@
 
 - New command `/maker-kit:adopt`: brings an existing project to maker-kit without changing its code. Rules and documents are deduced from the code; every intent and every doubt is settled by the owner with the `grilling` interview, recorded in `.maker-kit/deductions.json`, and checked by a script.
 - `stack.json` can describe an existing project (`existing`), proven on a clean clone, and the errors it already has (`allow`), which may only decrease.
-- The build loop can work on a branch other than `main` (`vars.BRANCH`) and open a pull request per epic, for projects where a push to `main` deploys or is not allowed.
+- The build loop can work on a branch other than `main` (`vars.BRANCH`) and open a pull request per epic, for projects where a push to `main` deploys or is not allowed. Without GitHub the owner merges the branch; pushing the base branch is denied in both cases.
+- The loop works in projects without CI, relying on the local checks.
+- New projects no longer get contradictory instructions about pushing blocked markers and CI repairs.
 - `render.py --incoming` writes the new version of existing files aside, to be merged.
 
 ## 0.4.0 — 2026-12-29

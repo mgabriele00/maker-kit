@@ -71,14 +71,14 @@ Invoke the Skill tool with `maker-kit:stack-profile`, saying it is an **existing
 
 1. The same command with `--kind generic`.
 2. For each file in `.maker-kit/incoming/` merge by hand into the existing one, then delete the incoming copy. The project's own instructions, permission rules, MCP servers and ignores are **kept**; what maker-kit adds goes next to them. Two that contradict each other are a doubt. `README.md` is never changed: delete its incoming copy.
-3. CI: the project's workflows stay as they are. Add the profile's `ci.yml` only if nothing runs the same checks, and only with the owner's yes; otherwise remove it and describe the existing CI in `docs/CI.md`. CI must run on pushes to `vars.BRANCH`: if it does not, propose the one-line change.
+3. CI: the project's workflows stay as they are. Add the profile's `ci.yml` only if nothing runs the same checks, and only with the owner's yes; otherwise remove it and describe the existing CI in `docs/CI.md`, or write there that the project has no CI: the loop then relies on the local checks. CI must run on pushes to `vars.BRANCH`: if it does not, propose the one-line change.
 4. Show the owner the differences of the files that existed and wait for a yes. Say plainly what `.claude/settings.json` will allow without asking. If writing it is refused, the owner copies it from the incoming folder: do not look for a way around.
 
 ## Phase 6 — Roadmap and first epic (`phases.tasks`)
 
 1. Invoke the Skill tool with `maker-kit:task-format`. The first epic is `ADOPT`, in `docs/tasks/ADOPT/`; there is no scaffold task. Candidates, most dangerous first: secrets in the repository, `bug` deductions, missing access checks, tests that fix today's behaviour before it is changed, checks that do not run, errors in `allow`, a rule without tests.
 2. Ask the owner which of these belong in the epic, with a recommendation: small, about 3 to 8 tasks. The rest and what comes next goes to ROADMAP; existing backlogs are linked, not copied.
-3. A task that fixes errors in `allow` shortens or removes that entry in `stack.json`, nothing else: `docs/STACK.md` does not change. Tasks use only commands of the project, never scripts of the plugin, which the implementer may not run.
+3. A task that fixes errors in `allow` shortens or removes that entry in `stack.json`, nothing else: `docs/STACK.md` does not change. Tasks use only commands of the project, never scripts of the plugin, which the implementer may not run. Work on files the permissions deny (`.env*`, `.env.example` included) is an owner action, written in Notes as `needs owner: …`.
 4. ROADMAP open questions hold every `unknown`.
 
 ## Phase 7 — Check (`phases.check`)

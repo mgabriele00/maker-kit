@@ -1,6 +1,6 @@
 ---
 name: task-format
-description: How to write the task index and task files of a maker-kit project (docs/tasks/INDEX.md, docs/tasks/<epic>/T-xxx-*.md). Use when app-bootstrap writes the V0 tasks or plan-epic writes the tasks of a later epic.
+description: How to write the task index and task files of a maker-kit project (docs/tasks/INDEX.md, docs/tasks/<epic>/T-xxx-*.md). Use when app-bootstrap writes the V0 tasks, adopt the ADOPT ones, or plan-epic writes the tasks of a later epic.
 user-invocable: false
 allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**)
 ---

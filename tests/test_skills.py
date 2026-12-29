@@ -1,3 +1,4 @@
+import json
 import re
 import unittest
 from pathlib import Path
@@ -110,6 +111,30 @@ class FlutterfireAllowedTest(unittest.TestCase):
         workflow = (PROFILE / "fragments" / "owner-only.md").read_text()
         for text in (guided, workflow):
             self.assertIn("registering this app's Android/iOS apps with `flutterfire configure`", text)
+
+
+class DocumentationTest(unittest.TestCase):
+    def test_readme_lists_every_command(self):
+        readme = (ROOT / "README.md").read_text()
+        for skill in (ROOT / "skills").glob("*/SKILL.md"):
+            self.assertIn(skill.parent.name, readme)
+            if "disable-model-invocation: true" in skill.read_text():
+                self.assertIn(f"/maker-kit:{skill.parent.name}", readme)
+
+    def test_version_has_a_changelog_entry(self):
+        version = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
+        market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text())
+        self.assertEqual(market["plugins"][0]["version"], version)
+        self.assertIn(f"## {version} ", (ROOT / "CHANGELOG.md").read_text())
+
+    def test_no_template_assumes_the_branch(self):
+        folders = [ROOT / "skills/app-bootstrap/templates", ROOT / "skills/stack-profile/skeleton", ROOT / "stacks"]
+        for path in (p for folder in folders for p in folder.rglob("*") if p.is_file()):
+            if path.name in ("tasks.md", "build.md"):  # read by the skills, not rendered
+                continue
+            text = path.read_text(errors="replace")
+            for fixed in ("`main`", "push origin main"):
+                self.assertNotIn(fixed, text, path)
 
 
 if __name__ == "__main__":

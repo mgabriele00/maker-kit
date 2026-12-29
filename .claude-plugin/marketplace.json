@@ -10,7 +10,7 @@
     {
       "name": "maker-kit",
       "source": "./",
-      "description": "Brief to project on the stack you choose (researched and proven first), then an autonomous plan / implement / review loop (Opus plans, Sonnet implements, Opus reviews, each with a clean context).",
+      "description": "From a brief, or from a project you already have, to an agentic workflow on any stack (researched and proven first): interviews and documents, then an autonomous plan / implement / review loop (Opus plans, Sonnet implements, Opus reviews, each with a clean context).",
       "version": "0.5.0"
     }
   ]
