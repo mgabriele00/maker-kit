@@ -15,7 +15,7 @@
 
 ## PRE-PROD — Production hardening (before any public release)
 
-**Goal**: make the app safe to publish. **Candidates**: flavors (`dev`/`prod`) and a second Firebase project, full security rules with schema validation and their tests, App Check, store listings and signing, privacy policy. <!-- fill T:environments: adjust to the interview's environment plan. -->
+{{> roadmap-preprod}}
 
 <!-- fill T:roadmap: one `## V<n> — <name>` section per later epic: goal and candidate features, no tasks. -->
 

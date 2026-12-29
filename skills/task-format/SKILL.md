@@ -2,6 +2,7 @@
 name: task-format
 description: How to write the task index and task files of a maker-kit project (docs/tasks/INDEX.md, docs/tasks/<epic>/T-xxx-*.md). Use when app-bootstrap writes the V0 tasks or plan-epic writes the tasks of a later epic.
 user-invocable: false
+allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**)
 ---
 
 # Task format
@@ -19,13 +20,13 @@ Tasks are what `/maker-kit:build` executes: a fresh Opus planner turns one task 
 
 ## Order (milestones)
 
+The technology comes from the **stack profile**: `${CLAUDE_PLUGIN_ROOT}/stacks/<stack>/tasks.md`, where `<stack>` is the `stack` of `.maker-kit.json` (`flutter-firebase` when missing). Read it now: it details T-001 and the other M0 tasks.
+
 Group tasks into milestones `M0, M1, …`, in this order, skipping what the app does not need:
 
 1. **M0 Foundations**
-   - **T-001 Flutter project scaffold and Firebase wiring** (always first): `flutter create` with org, project name and app id from `.maker-kit.json`, platforms, min versions and orientations; folder skeleton of ARCHITECTURE §2; dependencies pinned; `analysis_options.yaml` with `very_good_analysis`; l10n set-up; `build_runner`; `flutterfire configure --project=<FIREBASE_PROJECT> --platforms=android,ios --android-package-name=<APP_ID> --ios-bundle-id=<APP_ID> --yes` (non-interactive: it reuses the apps registered by app-bootstrap and registers them if missing; never a new Firebase project; check `firebase apps:list --project <FIREBASE_PROJECT>` before and after); `main.dart` bootstrap (Firebase init, offline persistence if decided, Crashlytics hooks); Android release signing reading `android/key.properties`, else `<KEYSTORE_DIR>/key.properties`, else debug with a warning; Firebase client config files committed; `tool/check_layers.dart` passes and gets a test; CI on `main` publishes an APK. Out: feature screens, flavors.
-   - with an engine package: **engine package scaffold and value objects** (no dependency on T-001, so it can start in parallel);
-   - **core infrastructure** (DI, failures, router and shell) and **design system** (theme from UI_UX §2 tokens, typography, base components with goldens, app icon from docs/design) right after T-001;
-   - **Firebase infrastructure** (emulators, rules tests for ownership) when the app uses Firestore.
+   - **T-001 Project scaffold** (always first), created with the stack's own generators;
+   - the other foundation tasks of the profile.
 2. **Rules** (engine or domain services), one task per coherent group of BR, test-first, before the screens that need them.
 3. **Account** (auth, onboarding, settings, account deletion) when the app has accounts.
 4. **Features** in dependency order: data layer before the screens that read it.
@@ -48,7 +49,7 @@ Statuses: `todo` · `planned` · `in_progress` · `in_review` · `done` · `bloc
 
 | Task | Title | Depends on | Status | Notes |
 |---|---|---|---|---|
-| [T-001](V0/T-001-flutter-project-scaffold-and-firebase-wiring.md) | Flutter project scaffold and Firebase wiring | — | todo | |
+| [T-001](V0/T-001-<kebab-title>.md) | <Title> | — | todo | |
 | [T-002](V0/T-002-<kebab-title>.md) | <Title> | T-001 | todo | |
 ```
 
@@ -111,7 +112,7 @@ Rules for the content:
 
 - `rules` lists every BR the task implements or must respect; each must exist in `docs/DOMAIN_RULES.md`. UI tasks cite the UI_UX sections (`UI_UX §6.2`) in Scope.
 - Use glossary code names in Scope (classes, fields) and glossary UI terms for screens and copy.
-- Anything only the owner can do (billing, store accounts, secrets, new Firebase projects) is written in Notes as `needs owner: …`, so the build loop blocks instead of improvising.
+- Anything only the owner can do (billing, store accounts, secrets, new cloud projects) is written in Notes as `needs owner: …`, so the build loop blocks instead of improvising.
 - No implementation plan in the task: the planner, or the implementer for size S, writes that.
 
 ## After writing

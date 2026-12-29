@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 — unreleased
+
+First step towards projects on any stack. What maker-kit generates for Flutter + Firebase does not change.
+
+- Everything that depends on the technology moved out of the core (skills, agents, templates) into a **stack profile**, `stacks/flutter-firebase/`. A test keeps technology names out of the core templates, the build loop and the agents' instructions. The brand skill still assumes Material 3.
+- `.maker-kit.json` has a `stack` field. Projects without it keep working as `flutter-firebase`.
+- `render.py` completes the core templates with the profile (`--kind generic|guided`, `--only <path>`) and now also creates the guided files.
+- The implementer and the reviewer can use the project's Dart MCP server and the read-only Firebase tools. Their tool list left them out before.
+- The loop may read the plugin's own files and run its end-of-epic script without a permission prompt, which stopped unattended runs. Subagents run in the foreground so that this permission lasts for the whole run.
+
 ## 0.1.6 — 2026-12-17
 
 - `/maker-kit:build` resumes by itself after an interruption while a plan was being written, while task files were being updated, or just before the commit of an approved task. Before, it stopped and reported unknown changes. It still stops when it finds code it cannot account for.

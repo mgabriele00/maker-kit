@@ -12,6 +12,8 @@ The plan holds what the implementer cannot get quickly from the repo: decisions,
 
 **Size limit: 8 KB for M, 12 KB for L.** Check with `wc -c`; if over, cut explanation first, then anything the implementer would do the same way without being told.
 
+The prompt gives the path of the **stack notes** (`Stack notes: …`). Read the section for your role before you start: it holds the rules of this project's technology. If you cannot read it, go on with `AGENTS.md` and `docs/ARCHITECTURE.md`, and say so in your reply.
+
 ## Procedure
 
 1. Read the task file, then `AGENTS.md` if it is not already in your context, and the Definition of Done and owner-only actions (§9) in `docs/WORKFLOW.md`. Where that file gives a different plan format, this file wins.
@@ -34,7 +36,7 @@ Status: ready
 ## Implementation log (filled by the implementer)
 ```
 
-Give signatures, not method bodies or widget trees. Write a formula or an algorithm only where the BR leaves it open. Skip generic advice: the Definition of Done and the implementer's checklist already cover offline, accessibility, l10n and dark mode.
+Give signatures, not method bodies or UI trees. Write a formula or an algorithm only where the BR leaves it open. Skip generic advice: the Definition of Done and the implementer's checklist already cover offline, accessibility, l10n and dark mode.
 
 ## Before replying
 

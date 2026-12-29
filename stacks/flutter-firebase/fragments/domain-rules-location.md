@@ -1,0 +1,1 @@
+<!-- fill T:engine: "Rules are implemented in `packages/<engine>` unless they are purely about persistence or UI." or "Rules are implemented in `domain/` entities and services unless they are purely about persistence or UI." -->

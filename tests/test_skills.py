@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "skills"
+PROFILE = ROOT / "stacks" / "flutter-firebase"
 INVOKE = re.compile(r"[Ss]kill tool[^.\n]*?((?:`maker-kit:[a-z-]+`(?:[^.\n`]*?)?)+)")
 NAME = re.compile(r"`maker-kit:([a-z-]+)`")
 
@@ -38,6 +39,26 @@ class SkillReferencesTest(unittest.TestCase):
             front = frontmatter(ROOT / "agents" / f"{name}.md")
             self.assertIn(f"model: {model}\n", front, name)
             self.assertRegex(front, r"effort: (low|medium|high)\n", name)
+
+    def test_skills_that_read_the_profile_may_read_the_plugin_folder(self):
+        # Without this grant an unattended run is refused every file outside the project.
+        for name in ("build", "app-bootstrap", "plan-epic", "task-format"):
+            self.assertIn("allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**)", frontmatter(SKILLS / name / "SKILL.md"), name)
+
+    def test_build_passes_the_stack_notes(self):
+        build = (SKILLS / "build" / "SKILL.md").read_text()
+        self.assertIn("`Stack notes: <profile>/agents.md`", build)
+        self.assertIn("`run_in_background: false`", build)  # keeps the read grant of allowed-tools
+        for name in ("planner", "implementer", "reviewer"):
+            self.assertIn("**stack notes**", (ROOT / "agents" / f"{name}.md").read_text())
+
+    def test_agents_reach_mcp_tools_but_no_cloud_writes(self):
+        for name in ("implementer", "reviewer"):
+            tools = re.search(r"^tools: (.*)$", frontmatter(ROOT / "agents" / f"{name}.md"), re.M).group(1).split(", ")
+            self.assertIn("mcp__dart__*", tools)
+            for tool in tools:
+                if "firebase" in tool:
+                    self.assertRegex(tool, r"__firebase_(get|list)_[a-z_]+$")
 
     def test_bundled_files_referenced_by_skills_exist(self):
         for skill_file in SKILLS.glob("*/SKILL.md"):
@@ -76,18 +97,18 @@ class WorkflowSafetyNetsTest(unittest.TestCase):
         self.assertIn("--skip-existing", text)
         self.assertIn("never re-ask a logged decision", text)
         self.assertIn("every remaining fill marker in every guided file", text)
-        self.assertIn("needs owner: set the CI signing secrets", text)
+        self.assertIn("needs owner: set the CI secrets", text)
 
 
 class FlutterfireAllowedTest(unittest.TestCase):
     def test_t001_uses_flutterfire_non_interactively(self):
-        text = (SKILLS / "task-format" / "SKILL.md").read_text()
+        text = (PROFILE / "tasks.md").read_text()
         for flag in ("flutterfire configure --project=", "--android-package-name=", "--ios-bundle-id=", "--yes"):
             self.assertIn(flag, text)
 
     def test_policy_allows_flutterfire_app_registration(self):
-        guided = (SKILLS / "app-bootstrap" / "templates" / "guided" / "AGENTS.md").read_text()
-        workflow = (SKILLS / "app-bootstrap" / "templates" / "generic" / "docs" / "WORKFLOW.md.tmpl").read_text()
+        guided = (PROFILE / "guided" / "AGENTS.md").read_text()
+        workflow = (PROFILE / "fragments" / "owner-only.md").read_text()
         for text in (guided, workflow):
             self.assertIn("registering this app's Android/iOS apps with `flutterfire configure`", text)
 

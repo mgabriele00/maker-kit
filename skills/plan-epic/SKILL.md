@@ -4,6 +4,7 @@ description: Plan the next epic of a maker-kit project after the owner approved 
 argument-hint: "[epic id, e.g. V1 or PRE-PROD]"
 disable-model-invocation: true
 model: opus
+allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**)
 ---
 
 # /maker-kit:plan-epic
@@ -23,7 +24,7 @@ Talk to the owner in their language; repository files follow the project's exist
 
 ## 2. Context
 
-Read: ROADMAP (the epic's goal and candidates, open questions), INDEX and the previous epic's notes (blocked tasks, deviations), the end-of-epic report if the owner pastes it, PRODUCT, GLOSSARY, DOMAIN_RULES, DATA_MODEL, UI_UX, the ADRs, `docs/interview/*.md`. Look at the code that exists (features, engine services, design-system components) so the tasks build on it.
+Read: the stack profile's `${CLAUDE_PLUGIN_ROOT}/stacks/<stack>/tasks.md` (`<stack>` is the `stack` of `.maker-kit.json`, `flutter-firebase` when missing), ROADMAP (the epic's goal and candidates, open questions), INDEX and the previous epic's notes (blocked tasks, deviations), the end-of-epic report if the owner pastes it, PRODUCT, GLOSSARY, DOMAIN_RULES, DATA_MODEL, UI_UX, the ADRs, `docs/interview/*.md`. Look at the code that exists (features, engine services, design-system components) so the tasks build on it.
 
 Play back in ≤ 12 lines: what the epic is for, what exists, what was left open.
 
@@ -35,7 +36,7 @@ Play back in ≤ 12 lines: what the epic is for, what exists, what was left open
 
 ## 4. Documents
 
-Update in place, keeping numbering stable (never reuse a BR or ADR number): PRODUCT (scope of the epic), DOMAIN_RULES (new `BR-xx` areas or rules), DATA_MODEL (collections, fields, `schemaVersion` bumps and lazy migrations, indexes; also `firestore.indexes.json`), UI_UX (screens, flows, components), ARCHITECTURE (features, libraries, analytics events), ROADMAP (this epic becomes current; later epics revised only where the interview changed them). For the pre-production epic also plan flavors, the second Firebase project and full security rules: creating Firebase projects stays an owner action (registering this app's apps with `flutterfire configure` is allowed) written in task Notes as `needs owner: …`.
+Update in place, keeping numbering stable (never reuse a BR or ADR number): PRODUCT (scope of the epic), DOMAIN_RULES (new `BR-xx` areas or rules), DATA_MODEL (collections, fields, `schemaVersion` bumps and migrations, indexes; also the files the profile names), UI_UX (screens, flows, components), ARCHITECTURE (features, libraries, analytics events), ROADMAP (this epic becomes current; later epics revised only where the interview changed them). For the pre-production epic follow the profile's section "Pre-production epic". Creating cloud projects stays an owner action, written in task Notes as `needs owner: …`.
 
 ## 5. Tasks
 

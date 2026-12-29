@@ -25,7 +25,7 @@ todo ──plan──▶ planned ──implement──▶ in_progress ──subm
 - Status lives **only** in [tasks/INDEX.md](tasks/INDEX.md). The command updates it at every transition.
 - A task is **eligible** when it is `todo` (or resumable: `planned`, `in_progress`, `in_review`) and every `depends_on` task is `done`.
 - A task depending on a `blocked` task is skipped and listed in the final report as "waiting on T-xxx".
-- `blocked` needs a reason in the Notes column (`needs owner: enable Blaze`, …).
+- `blocked` needs a reason in the Notes column (`needs owner: {{> owner-action-example}}`, …).
 - `escalated` means the implementer–reviewer loop hit its limit (§3). **While any task is `escalated`, `/maker-kit:build` does nothing but repeat the escalation report**: only the owner moves the task out of `escalated`.
 
 ## 3. The loop (one task)
@@ -48,23 +48,7 @@ Select → plan → implement → review (at most **3 rounds**) → one commit p
 
 Run from the repo root (also listed in AGENTS.md):
 
-```bash
-dart run build_runner build -d
-{{#ENGINE}}
-(cd packages/{{ENGINE_PACKAGE}} && dart run build_runner build -d)
-{{/ENGINE}}
-dart format --output=none --set-exit-if-changed .
-flutter analyze
-dart run tool/check_layers.dart
-flutter test --coverage
-{{#ENGINE}}
-(cd packages/{{ENGINE_PACKAGE}} && dart test --coverage=coverage && dart run coverage:format_coverage --lcov -i coverage -o coverage/lcov.info --report-on=lib --check-ignore)
-{{/ENGINE}}
-# when rules or data paths change:
-firebase emulators:exec --only {{EMULATORS}} "npm --prefix test_rules test"
-```
-
-`--check-ignore` makes the coverage report honour `// coverage:ignore-file`, which generated files (`*.freezed.dart`) carry; hand-written code never uses `coverage:ignore`.
+{{> check-suite}}
 
 Before T-001 exists, only the commands that apply are run.
 
@@ -73,17 +57,11 @@ Before T-001 exists, only the commands that apply are run.
 A task is done only when **all** hold:
 
 1. Every acceptance criterion of the task is met, with evidence (test or reviewer verification).
-2. `dart format`, `flutter analyze` (zero issues) and `tool/check_layers.dart` are clean.
-3. All tests pass. Coverage: {{#ENGINE}}**100%** of `packages/{{ENGINE_PACKAGE}}/lib`; {{/ENGINE}}**≥ 90%** of each touched `domain/` and `presentation/cubit/` folder.
-4. Every new page has widget tests (each state renders, main interactions, semantics labels); new design-system components have light/dark goldens.
-5. Every business rule touched is cited by id in tests (`test('BR-xx.y ...')`) and implemented {{#ENGINE}}in the engine package{{/ENGINE}}{{^ENGINE}}in `domain/` entities and services{{/ENGINE}}, not in Cubits or widgets.
+{{> done-quality}}
 6. Names follow [GLOSSARY.md](../GLOSSARY.md) exactly (code names in code, UI terms in UI strings).
-7. No user-visible string outside ARB files (`lib/l10n/app_{{UI_LOCALE}}.arb`); copy follows the UI_UX copywriting rules.
-8. UI follows [UI_UX.md](UI_UX.md): tokens only (no raw colours/sizes), components from the design system, targets ≥ 48 dp, AA contrast, empty/loading/error states.
-9. Layers respected (ARCHITECTURE §1, §5, §6, checked by `tool/check_layers.dart`); Firestore accessed only in `data/` and `core/firebase`; the write invariants listed in AGENTS.md respected.
+{{> done-interface}}
 10. Docs updated in the same commit when behaviour, data model or rules change (DOMAIN_RULES, DATA_MODEL, GLOSSARY, UI_UX, ADR if it meets the bar).
-11. No untracked `TODO` (every TODO cites a task id), no commented-out code, no `print`, no secrets.
-12. Security rules: until the pre-production epic the **ownership-only** rules (AGENTS.md) are intended; do not add validation rules (that is PRE-PROD) but do not open them further either. Rule tests run when a task touches `firestore.rules`/`storage.rules` or adds a top-level collection.
+{{> done-hygiene}}
 
 ## 6. Git
 
@@ -109,4 +87,4 @@ All state is on disk (INDEX, plans, reviews, git). If a session is interrupted, 
 
 ## 9. Owner-only actions
 
-Agents never: create or delete Firebase projects (registering this app's Android/iOS apps with `flutterfire configure` in the existing Firebase project is allowed), change billing or Blaze, create store listings or signing keys, set repository secrets, push anything other than `main` after an approved task, deploy anything other than Firestore/Storage **rules** and **indexes** to `{{FIREBASE_PROJECT}}`. When a task needs one of these, it is `blocked` with `needs owner: <action>` and the loop continues.
+{{> owner-only}}

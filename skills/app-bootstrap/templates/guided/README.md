@@ -7,7 +7,7 @@
 - Product: [docs/PRODUCT.md](docs/PRODUCT.md) · Glossary: [GLOSSARY.md](GLOSSARY.md) · Rules: [docs/DOMAIN_RULES.md](docs/DOMAIN_RULES.md)
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Data model: [docs/DATA_MODEL.md](docs/DATA_MODEL.md) · UI/UX: [docs/UI_UX.md](docs/UI_UX.md)
 - Decisions: [docs/adr](docs/adr/) · Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md) · Tasks: [docs/tasks/INDEX.md](docs/tasks/INDEX.md)
-- Workflow: [docs/WORKFLOW.md](docs/WORKFLOW.md) · CI and APK download: [docs/CI.md](docs/CI.md) · Agents: [AGENTS.md](AGENTS.md)
+- Workflow: [docs/WORKFLOW.md](docs/WORKFLOW.md) · {{> readme-ci-link}} · Agents: [AGENTS.md](AGENTS.md)
 
 ## Development
 

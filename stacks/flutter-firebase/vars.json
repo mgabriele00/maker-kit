@@ -1,0 +1,15 @@
+{
+  "formats": {
+    "APP_SLUG": ["^[a-z][a-z0-9_]*$", "a Dart package name (lowercase, digits, underscores)"],
+    "ENGINE_PACKAGE": ["^[a-z][a-z0-9_]*$", "a Dart package name (lowercase, digits, underscores)"],
+    "APP_ID": ["^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$", "a reverse-DNS id such as it.acme.app"],
+    "ORG": ["^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$", "a reverse-DNS prefix such as it.acme"],
+    "FLUTTER_VERSION": ["^\\d+\\.\\d+\\.\\d+$", "a pinned version such as 3.44.6"],
+    "FIREBASE_PROJECT": ["^[a-z][a-z0-9-]{4,28}[a-z0-9]$", "a Firebase project id"],
+    "KEY_ALIAS": ["^[A-Za-z0-9._-]+$", "letters, digits, dot, dash, underscore"],
+    "EMULATORS": ["^[a-z]+(,[a-z]+)*$", "a comma-separated emulator list such as auth,firestore"]
+  },
+  "requires": {
+    "ENGINE": ["ENGINE_PACKAGE"]
+  }
+}

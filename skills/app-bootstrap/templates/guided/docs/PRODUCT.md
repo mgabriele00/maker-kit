@@ -19,14 +19,13 @@
 
 | Topic | Decision |
 |---|---|
-| Platforms | <!-- fill T:platforms: iOS/Android minimum versions, phone/tablet, orientations; web/desktop yes or no --> |
-| App identifier | <!-- fill T:app-id --> |
+{{> product-platform}}
 | Language and currency | <!-- fill T:i18n --> |
 | Account | <!-- fill T:account --> |
 | Offline | <!-- fill T:offline --> |
 | Price | <!-- fill T:costs: free/paid in V0, payments yes or no --> |
 | Measurement | <!-- fill T:analytics --> |
-| Backend | <!-- fill T:firebase: project id, Firestore region, plan and budget alert, environments (T:environments) --> |
+{{> product-backend}}
 
 ## 5. V0 scope
 

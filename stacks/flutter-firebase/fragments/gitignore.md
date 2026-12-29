@@ -1,9 +1,3 @@
-# Flutter adds its own entries in T-001 (flutter create): merge, do not replace.
-.DS_Store
-.idea/
-.vscode/
-*.iml
-
 # Dart / Flutter
 .dart_tool/
 .packages
@@ -27,15 +21,3 @@ firestore-debug.log*
 ui-debug.log*
 storage-debug.log*
 test_rules/node_modules/
-
-# Secrets and signing
-.env*
-*.jks
-*.keystore
-key.properties
-*.p8
-*.p12
-*.mobileprovision
-
-# Claude Code local settings
-.claude/settings.local.json

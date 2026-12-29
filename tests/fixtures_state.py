@@ -19,4 +19,4 @@ SAMPLE_VARS = {
 
 
 def state(engine: bool, ios: bool = True) -> dict:
-    return {"version": 1, "vars": dict(SAMPLE_VARS), "flags": {"ENGINE": engine, "IOS": ios}}
+    return {"version": 2, "stack": "flutter-firebase", "vars": dict(SAMPLE_VARS), "flags": {"ENGINE": engine, "IOS": ios}}

@@ -1,7 +1,7 @@
 # <App name> — Domain rules
 
 Every business rule of <App name> V0, numbered so that tasks, tests and reviews can cite them (`BR-xx.y`).
-Terms in **bold** are defined in [GLOSSARY.md](../GLOSSARY.md). <!-- fill T:engine: "Rules are implemented in `packages/<engine>` unless they are purely about persistence or UI." or "Rules are implemented in `domain/` entities and services unless they are purely about persistence or UI." -->
+Terms in **bold** are defined in [GLOSSARY.md](../GLOSSARY.md). {{> domain-rules-location}}
 
 When a rule changes: update it here **in the same commit** as the code, keep the number (never reuse a deleted number), and add an ADR if the change is hard to reverse.
 

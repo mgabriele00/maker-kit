@@ -1,0 +1,2 @@
+- MCP: `dart` (from `.mcp.json`) for analyze/test/pub/runtime inspection; the Firebase MCP plugin for read-only checks on project `{{FIREBASE_PROJECT}}` (deploy only rules and indexes).
+- Permissions are pre-approved in `.claude/settings.json` for Flutter/Dart/emulator/git-local commands; `git push origin main` is allowed for `/maker-kit:build` after each approved task (never force). Every push builds an APK in GitHub Actions (docs/CI.md).

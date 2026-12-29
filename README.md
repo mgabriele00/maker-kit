@@ -46,8 +46,13 @@ Inside the plugin:
 
 - `skills/grilling`, `skills/domain-modeling`, `skills/grill-with-docs`, `skills/grill-me`: the interview skills.
 - `skills/task-format`: how tasks and the index are written (used by app-bootstrap and plan-epic).
-- `skills/app-bootstrap/templates/generic`: files rendered with the project's values (CI workflow, WORKFLOW, CI docs, settings and permissions, Firebase config, ownership-only rules, layer checker).
+- `skills/app-bootstrap/templates/generic`: technology-neutral files rendered with the project's values (WORKFLOW, settings and permissions).
 - `skills/app-bootstrap/templates/guided`: document skeletons the bootstrap fills from the interview.
+- `stacks/<stack>`: a **stack profile**, everything that depends on the technology. Today: `flutter-firebase`.
+  - `outcomes.md`, `setup.md`, `tasks.md`: topics to decide, cloud setup steps, foundation tasks (read by the bootstrap and by plan-epic);
+  - `build.md`, `agents.md`: preflight and generated files for the loop, rules for planner, implementer and reviewer;
+  - `generic/`, `guided/`: files added to the core templates (CI workflow, Firebase config, layer checker, architecture, UI/UX…);
+  - `fragments/`: the passages the core templates include with `{{> name}}`; `vars.json`: formats of the profile's variables.
 - `skills/app-bootstrap/scripts`: `render.py` (templates), `check_docs.py` (links, BR/ADR ids, task graph, leftovers).
 - `skills/brand-design/scripts/contrast_check.py`: WCAG AA check of the colour tokens.
 - `skills/task-format/sizing.md`: how a task gets its size (S, M or L). S skips the Opus planner; tasks without a size get one when the loop reaches them.
