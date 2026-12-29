@@ -75,6 +75,7 @@ Changes to a service (schema, policies, functions) are files in the repository a
 
    - Commands are non-interactive and name exact versions. `prepare` works from a clean checkout. Checks cover formatting, lint, types, tests and build, and end by themselves (no watch mode).
    - `when` limits a slow check to changes under those paths (from the repository root).
+   - **Names of local resources** (containers, volumes, databases, local projects of a CLI) and ports are the project's own, set explicitly in `foundation` or in the proof files. Defaults such as the folder name (`web`, `api`) can be those of another project of the owner, and a reset during the proof would erase its data. Before the first proof list what exists (`docker ps -a`, `docker volume ls`) and choose names that are not there.
    - `path` is a sub-folder (`apps/<name>`, `services/<name>`) unless the generator accepts a root that already holds documents.
    - Development tools with an MCP server of their own (a framework's dev server) are `services` too.
    - Files needed for the checks to pass on an empty project (test runner configuration, one real sample test) go in `.maker-kit/stack/proof/<component>/`. T-001 reuses them.
@@ -85,7 +86,7 @@ Changes to a service (schema, policies, functions) are files in the repository a
 1. Look for the tools the commands need. If one is missing, ask the owner before installing anything, or run it from its official container or package runner.
 2. `<script> prove` runs everything in a throwaway folder that it deletes at the end; with `--component <name>` only one. It creates nothing in the cloud: never put a command that does in `stack.json`. Long runs go in the background.
 3. Fix `stack.json` or the proof files until it prints `0 failed`. A command that cannot run here (another operating system, an account needed) goes in `unproven` with the reason; never one that failed.
-4. The commands themselves must stop what they start (containers, servers). If one was interrupted, stop what it left, by name, and only that.
+4. The commands themselves must stop what they start (containers, servers). `prove` lists the containers and volumes that appeared meanwhile: remove, by name, only those its commands created.
 
 ## 6. Check and approve
 

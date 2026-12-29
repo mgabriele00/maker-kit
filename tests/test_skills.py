@@ -42,7 +42,7 @@ class SkillReferencesTest(unittest.TestCase):
 
     def test_skills_that_read_the_profile_may_read_the_plugin_folder(self):
         # Without this grant an unattended run is refused every file outside the project.
-        for name in ("build", "app-bootstrap", "plan-epic", "task-format", "stack-profile"):
+        for name in ("build", "app-bootstrap", "plan-epic", "task-format", "stack-profile", "domain-modeling"):
             self.assertIn("allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**)", frontmatter(SKILLS / name / "SKILL.md"), name)
 
     def test_build_passes_the_stack_notes(self):

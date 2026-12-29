@@ -240,6 +240,18 @@ def proof_folder() -> Path:
     return base
 
 
+def docker_objects() -> set[str]:
+    """Names of the containers and volumes on this machine (none without Docker)."""
+    found = set()
+    for kind, command in (("container", ["ps", "-a", "--format", "{{.Names}}"]), ("volume", ["volume", "ls", "-q"])):
+        try:
+            result = subprocess.run(["docker", *command], capture_output=True, text=True, timeout=20)
+        except (OSError, subprocess.TimeoutExpired):
+            return set()
+        found |= {f"{kind} {name}" for name in result.stdout.split()}
+    return found
+
+
 def prove(root: Path, only: str | None, timeout: int, base: Path | None = None) -> int:
     """Run the commands of stack.json in a throwaway folder and record the outcome."""
     base = base or proof_folder()
@@ -249,9 +261,18 @@ def prove(root: Path, only: str | None, timeout: int, base: Path | None = None) 
         return 1
     work = Path(tempfile.mkdtemp(prefix="proof-", dir=base))
     code = 1
+    before = docker_objects()
+    outer = os.environ.get("COMPOSE_PROJECT_NAME")
+    os.environ["COMPOSE_PROJECT_NAME"] = re.sub(r"[^a-z0-9-]", "-", f"maker-kit-{work.name}".lower())
     try:
         code = _prove(root, only, timeout, work)
     finally:
+        os.environ.pop("COMPOSE_PROJECT_NAME")
+        if outer is not None:
+            os.environ["COMPOSE_PROJECT_NAME"] = outer
+        left = sorted(docker_objects() - before)
+        if left:
+            print("prove: new in Docker since the start, remove what these commands left: " + ", ".join(left))
         shutil.rmtree(work / "project", ignore_errors=True)
         if (work / "project").exists():
             print(f"prove: some files could not be deleted, remove {work} yourself")
