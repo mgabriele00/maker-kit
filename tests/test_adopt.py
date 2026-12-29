@@ -167,6 +167,12 @@ class WorkingBranchTest(unittest.TestCase):
         workflow = (out / "docs" / "WORKFLOW.md").read_text()
         self.assertIn("This project existed before maker-kit", workflow)
         self.assertNotIn("push origin main", workflow)
+        shutil.rmtree(out)
+        render_tree([TEMPLATES / "generic", stack.root / "generic"], out, {**s["vars"], "BRANCH": "maker-kit", "BASE_BRANCH": "master"},
+                    s["flags"], stack=stack)  # no pull requests: the base is still the owner's
+        rules = json.loads((out / ".claude" / "settings.json").read_text())["permissions"]
+        self.assertIn("Bash(git push origin master*)", rules["deny"])
+        self.assertNotIn("Bash(gh pr create:*)", rules["allow"])
 
 
 if __name__ == "__main__":

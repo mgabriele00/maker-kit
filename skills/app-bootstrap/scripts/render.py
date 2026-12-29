@@ -166,7 +166,7 @@ def render_tree(
 ) -> list[Path]:
     """Render every file under `folders` into `out` (a later folder wins); return the written paths."""
     vars = {**DEFAULT_VARS, **vars}
-    flags = {**DEFAULT_FLAGS, **flags}
+    flags = {**DEFAULT_FLAGS, **flags, "OWN_BRANCH": vars["BRANCH"] != vars["BASE_BRANCH"]}
     problems = validate_vars(vars, flags, stack)
     if problems:
         raise RenderError("invalid vars: " + "; ".join(problems))

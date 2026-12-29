@@ -44,10 +44,10 @@
     ],
     "deny": [
 {{> settings-deny}}
-{{#PR}}
+{{#OWN_BRANCH}}
       "Bash(git push origin {{BASE_BRANCH}}*)",
       "Bash(gh pr merge:*)",
-{{/PR}}
+{{/OWN_BRANCH}}
       "Bash(git push)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",

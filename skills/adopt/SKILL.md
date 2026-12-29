@@ -46,7 +46,7 @@ After each round append `Qn — <title>: <decision>` to `docs/interview/ADOPT.md
 2. The tree must be clean: with uncommitted work ask the owner to commit or stash it, never do it for them.
 3. Files that may hold secrets: tell the owner the paths, never the contents. Rotating and removing them is an owner action and a task.
 4. Settle with the owner, through `grilling`:
-   - **What does a push to the default branch start?** Integrations may live outside the repository. If it deploys or publishes, if the branch is protected, or if other people work on it: working branch `maker-kit`, `flags.PR` true, one pull request per epic. Otherwise the default branch, only if the owner prefers it.
+   - **What does a push to the default branch start?** Integrations may live outside the repository. If it deploys or publishes, if the branch is protected, or if other people work on it: working branch `maker-kit`, one pull request per epic (`flags.PR` true, only with a repository on GitHub; otherwise the owner merges the branch). Otherwise the default branch, only if the owner prefers it.
    - What this adoption is for and what comes next.
 5. `git switch -c maker-kit` from the default branch (`maker-kit-adopt` when the working branch will be the default one). Note the starting commit in the state as `adopted_from`. Create `.maker-kit.json`: the template of outcomes.md with `"adopted": true`, `flags.ADOPTED` true, `vars.BRANCH`, `vars.BASE_BRANCH`, `flags.PR`, `flags.UI`, no `brief`, and the phases of this file (`survey, stack, interview, documents, files, tasks, check, handoff`).
 
@@ -72,7 +72,7 @@ Invoke the Skill tool with `maker-kit:stack-profile`, saying it is an **existing
 1. The same command with `--kind generic`.
 2. For each file in `.maker-kit/incoming/` merge by hand into the existing one, then delete the incoming copy. The project's own instructions, permission rules, MCP servers and ignores are **kept**; what maker-kit adds goes next to them. Two that contradict each other are a doubt. `README.md` is never changed: delete its incoming copy.
 3. CI: the project's workflows stay as they are. Add the profile's `ci.yml` only if nothing runs the same checks, and only with the owner's yes; otherwise remove it and describe the existing CI in `docs/CI.md`. CI must run on pushes to `vars.BRANCH`: if it does not, propose the one-line change.
-4. Show the owner the differences of the files that existed and wait for a yes.
+4. Show the owner the differences of the files that existed and wait for a yes. Say plainly what `.claude/settings.json` will allow without asking. If writing it is refused, the owner copies it from the incoming folder: do not look for a way around.
 
 ## Phase 6 — Roadmap and first epic (`phases.tasks`)
 
