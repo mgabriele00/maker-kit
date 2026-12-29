@@ -8,7 +8,8 @@ Usage (from the project root):
   python3 stack_profile.py write                    write .mcp.json (profile) and docs/STACK.md from stack.json
   python3 stack_profile.py check                    report what is missing, unproven or unsafe
 
-`prove` creates the project in a temporary folder, outside the repository, in this
+`prove` creates the project in a folder of the user's cache, outside the repository,
+and deletes it at the end (the logs stay when something failed). It works in this
 order for each component: scaffold (from the root), foundation, the files of
 `.maker-kit/stack/proof/<component>/`, prepare, generators (their `prove` command),
 checks. The files of `proof/project/` are copied to the root first; the checks of the
@@ -24,6 +25,7 @@ import argparse
 import datetime
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -38,6 +40,7 @@ SKELETON = Path(__file__).resolve().parent.parent / "skeleton"
 PROJECT = "project"  # the checks that need several components together
 PROFILE = Path(".maker-kit/stack")
 REGISTRY = "https://registry.modelcontextprotocol.io/v0.1/servers"
+MIN_FREE_GB = 5
 REQUIRED = ("outcomes.md", "setup.md", "tasks.md", "build.md", "agents.md", "vars.json", "stack.json")
 _NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 _FILL = re.compile(r"<!-- fill S:")
@@ -230,8 +233,36 @@ def check(root: Path) -> list[str]:
     return problems
 
 
-def prove(root: Path, only: str | None, timeout: int) -> int:
+def proof_folder() -> Path:
+    """Where proofs run: on disk, because the system's temporary folder is often memory."""
+    base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "maker-kit"
+    base.mkdir(parents=True, exist_ok=True)
+    return base
+
+
+def prove(root: Path, only: str | None, timeout: int, base: Path | None = None) -> int:
     """Run the commands of stack.json in a throwaway folder and record the outcome."""
+    base = base or proof_folder()
+    free = shutil.disk_usage(base).free / 1e9
+    if free < MIN_FREE_GB:
+        print(f"prove: only {free:.1f} GB free in {base}, at least {MIN_FREE_GB} needed", file=sys.stderr)
+        return 1
+    work = Path(tempfile.mkdtemp(prefix="proof-", dir=base))
+    code = 1
+    try:
+        code = _prove(root, only, timeout, work)
+    finally:
+        shutil.rmtree(work / "project", ignore_errors=True)
+        if (work / "project").exists():
+            print(f"prove: some files could not be deleted, remove {work} yourself")
+        elif code == 1:
+            print(f"prove: logs in {work / 'logs'}")
+        else:
+            shutil.rmtree(work, ignore_errors=True)
+    return code
+
+
+def _prove(root: Path, only: str | None, timeout: int, work: Path) -> int:
     checks = _checks_module()
     profile = (root / PROFILE).resolve()
     config = json.loads((profile / "stack.json").read_text())
@@ -244,7 +275,6 @@ def prove(root: Path, only: str | None, timeout: int) -> int:
     proof_file = profile / "proof.json"
     kept = json.loads(proof_file.read_text())["results"] if only and proof_file.exists() else []
     results = [r for r in kept if r["component"] != only]
-    work = Path(tempfile.mkdtemp(prefix="maker-kit-proof-"))
     print(f"prove: working in {work}", flush=True)
     project = work / "project"
     logs = work / "logs"
@@ -297,7 +327,7 @@ def prove(root: Path, only: str | None, timeout: int) -> int:
             print(f"     log: {log}")
             print("\n".join(log.read_text(errors="replace").splitlines()[-30:]))
     proof_file.write_text(json.dumps({"date": datetime.date.today().isoformat(), "results": results}, indent=2) + "\n")
-    print(f"prove: {failed} failed · folder kept for inspection: {work}")
+    print(f"prove: {failed} failed")
     return 1 if failed else 0
 
 

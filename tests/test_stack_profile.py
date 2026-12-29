@@ -5,6 +5,7 @@ import json
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -70,6 +71,8 @@ class ProfileLifecycleTest(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.root)
+        self.addCleanup(setattr, stack_profile, "MIN_FREE_GB", stack_profile.MIN_FREE_GB)
+        stack_profile.MIN_FREE_GB = 0
         self.profile = self.root / stack_profile.PROFILE
         self.quiet(stack_profile.init, self.root)
 
@@ -88,9 +91,12 @@ class ProfileLifecycleTest(unittest.TestCase):
         (self.profile / "stack.json").write_text(json.dumps(data))
 
     def prove(self):
-        code = self.quiet(stack_profile.prove, self.root, None, 20)
-        work = self.output.getvalue().split("prove: working in ")[1].splitlines()[0]
-        shutil.rmtree(work)
+        base = self.root / "cache"
+        base.mkdir(exist_ok=True)
+        code = self.quiet(stack_profile.prove, self.root, None, 20, base)
+        self.assertEqual(list(base.glob("*/project")), [])  # never left behind
+        self.assertEqual(bool(list(base.iterdir())), code != 0)  # logs only after a failure
+        shutil.rmtree(base)
         return code
 
     def test_new_profile_is_not_approvable(self):
@@ -128,6 +134,13 @@ class ProfileLifecycleTest(unittest.TestCase):
         self.save(config(web))
         self.assertEqual(self.prove(), 1)
         self.assertIn("web: check not proven: false", stack_profile.check(self.root))
+
+    def test_a_full_disk_stops_the_proof(self):
+        stack_profile.MIN_FREE_GB = 10**6
+        self.save(config(component("web", "web")))
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(self.quiet(stack_profile.prove, self.root, None, 20, self.root), 1)
+        self.assertFalse((self.profile / "proof.json").exists())
 
     def test_unproven_needs_a_reason(self):
         self.fill()
@@ -192,6 +205,15 @@ class ProfileLifecycleTest(unittest.TestCase):
 
 
 class ChecksTest(unittest.TestCase):
+    def test_timeout_stops_the_children_too(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        passed, _ = checks.run("sleep 3 && touch alive & wait", folder, folder / "log", timeout=1)
+        self.assertFalse(passed)
+        self.assertIn("timed out", (folder / "log").read_text())
+        time.sleep(3)
+        self.assertFalse((folder / "alive").exists())
+
     CONFIG = config(component("web", "apps/web", uses=["api"]), component("api", "services/api"), component("mail", "services/mail"))
 
     def test_affected(self):

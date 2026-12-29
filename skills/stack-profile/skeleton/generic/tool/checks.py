@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -94,12 +96,21 @@ def run(command: str, cwd: Path, log: Path, timeout: int = TIMEOUT) -> tuple[boo
     """Run one shell command with its output in `log`; return (passed, seconds)."""
     start = time.monotonic()
     with log.open("w") as stream:
+        process = subprocess.Popen(
+            ["bash", "-c", command], cwd=cwd, stdin=subprocess.DEVNULL, stdout=stream,
+            stderr=subprocess.STDOUT, start_new_session=True,
+        )
         try:
-            code = subprocess.run(
-                ["bash", "-c", command], cwd=cwd, stdin=subprocess.DEVNULL, stdout=stream,
-                stderr=subprocess.STDOUT, timeout=timeout,
-            ).returncode
-        except subprocess.TimeoutExpired:
+            code = process.wait(timeout)
+        except BaseException as error:
+            os.killpg(process.pid, signal.SIGTERM)  # the whole group: servers it started too
+            try:
+                process.wait(10)
+            except subprocess.TimeoutExpired:
+                os.killpg(process.pid, signal.SIGKILL)
+                process.wait()
+            if not isinstance(error, subprocess.TimeoutExpired):
+                raise
             stream.write(f"\ntimed out after {timeout} s\n")
             code = 1
     return code == 0, time.monotonic() - start

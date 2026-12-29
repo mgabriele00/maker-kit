@@ -45,7 +45,7 @@ Changes to a service (schema, policies, functions) are files in the repository a
 
 ## 4. Write the profile
 
-1. `<script> init` copies the skeleton to `.maker-kit/stack/`.
+1. If `.maker-kit/stack/` is already there, an earlier session was interrupted: read it and go on from what is missing. `<script> init` copies the skeleton to `.maker-kit/stack/`.
 2. Fill `stack.json`:
 
    ```json
@@ -83,9 +83,9 @@ Changes to a service (schema, policies, functions) are files in the repository a
 ## 5. Prove
 
 1. Look for the tools the commands need. If one is missing, ask the owner before installing anything, or run it from its official container or package runner.
-2. `<script> prove` runs everything in a temporary folder; with `--component <name>` only one. It creates nothing in the cloud: never put a command that does in `stack.json`. Long runs go in the background.
+2. `<script> prove` runs everything in a throwaway folder that it deletes at the end; with `--component <name>` only one. It creates nothing in the cloud: never put a command that does in `stack.json`. Long runs go in the background.
 3. Fix `stack.json` or the proof files until it prints `0 failed`. A command that cannot run here (another operating system, an account needed) goes in `unproven` with the reason; never one that failed.
-4. Stop containers and servers the proof started, by name, and only those. Remove the temporary folder it printed.
+4. The commands themselves must stop what they start (containers, servers). If one was interrupted, stop what it left, by name, and only that.
 
 ## 6. Check and approve
 
