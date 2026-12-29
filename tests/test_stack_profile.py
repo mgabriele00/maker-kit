@@ -240,8 +240,10 @@ class ChecksTest(unittest.TestCase):
             (root / name).mkdir()
             (root / name / "app.txt").write_text("hi")
             self.assertEqual(checks.available(data, root), expected)
+        data["components"][0]["prepare"] = data["components"][1]["prepare"] = ["true"]
         steps = list(checks.plan(data, root, {"project"}, False, None))
-        self.assertEqual([s[:2] for s in steps], [("project", "together")])
+        # A clean checkout: every component is prepared, only the common checks run.
+        self.assertEqual([s[:2] for s in steps], [("api", "prepare"), ("web", "prepare"), ("project", "together")])
 
     def test_run_on_a_repository(self):
         root = Path(tempfile.mkdtemp())

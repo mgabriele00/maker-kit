@@ -19,7 +19,7 @@ Read when the project has more than one component: a frontend with its API, or m
   ```
 
   The code on both sides is generated from the file, or tested against it, with the format's official tools; the command is a `prepare` step or a check of each side, and a linter or breaking-change check of the format runs too. When a dependency needs no contract (a shared library), give the reason in the component: `"no_contract": {"<name>": "<reason>"}`.
-- `checks` (top level): the checks of the whole project, run from the root: at least one real call or event through the components, started by one command that also cleans up after itself (e.g. a script around `docker compose up --wait` and `down`). Required with more than one component.
+- `checks` (top level): the checks of the whole project, run from the root: at least one real call or event through the components, started by one command that also cleans up after itself (e.g. a script around `docker compose up --wait` and `down`). Required with more than one component. Every component is already prepared when it runs.
 - `.maker-kit/stack/proof/project/`: the shared root files they need (contracts, `compose.yaml`, the script).
 
 Research each technology on its own (§2 of the skill), and also: the contract tooling for both sides, the local environment, tracing across components.

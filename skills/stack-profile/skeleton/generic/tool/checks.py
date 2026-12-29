@@ -139,17 +139,19 @@ def selected(checks: list[dict], paths: list[str] | None):
 
 def plan(config: dict, root: Path, names: set[str], prepare_only: bool, paths: list[str] | None):
     """Yield (component, step name, command, folder) in order."""
+    together = PROJECT in names and PROJECT in available(config, root)
     for component in config["components"]:
         folder = root / component["path"]
-        if component["name"] not in names or not exists(component, root):
-            continue
+        chosen = component["name"] in names
+        if not exists(component, root) or not (chosen or together):
+            continue  # the checks of the whole project need every component prepared
         for command in component.get("prepare", []):
             yield component["name"], "prepare", command, folder
-        if prepare_only:
+        if prepare_only or not chosen:
             continue
         for check in selected(component.get("checks", []), paths):
             yield component["name"], check["name"], check["run"], folder
-    if PROJECT in names and not prepare_only and PROJECT in available(config, root):
+    if together and not prepare_only:
         for check in selected(config["checks"], paths):
             yield PROJECT, check["name"], check["run"], root
 
@@ -192,7 +194,7 @@ def main(argv: list[str]) -> int:
     broken: set[str] = set()
     failed = 0
     for number, (component, name, command, folder) in enumerate(steps, 1):
-        if component in broken:
+        if component in broken or (component == PROJECT and broken):
             continue  # its preparation failed: the checks would only repeat the error
         log = logs / f"{number:02d}-{component}-{name.replace('/', '-').replace(' ', '-')}.log"
         passed, seconds = run(command, folder, log)

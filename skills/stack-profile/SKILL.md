@@ -78,7 +78,7 @@ Changes to a service (schema, policies, functions) are files in the repository a
    - **Names of local resources** (containers, volumes, databases, local projects of a CLI) and ports are the project's own, set explicitly in `foundation` or in the proof files. Defaults such as the folder name (`web`, `api`) can be those of another project of the owner, and a reset during the proof would erase its data. Before the first proof list what exists (`docker ps -a`, `docker volume ls`) and choose names that are not there.
    - `path` is a sub-folder (`apps/<name>`, `services/<name>`) unless the generator accepts a root that already holds documents.
    - Development tools with an MCP server of their own (a framework's dev server) are `services` too.
-   - Files needed for the checks to pass on an empty project (test runner configuration, one real sample test) go in `.maker-kit/stack/proof/<component>/`. T-001 reuses them.
+   - Files needed for the checks to pass on an empty project (test runner configuration, one real sample test) go in `.maker-kit/stack/proof/<component>/`. T-001 reuses them, so they hold no feature: only what makes the checks (and, with several components, one call between them) real.
 3. Fill every `<!-- fill S: … -->` marker in the other files, following its guidance; leave the `<!-- fill T:… -->` markers: app-bootstrap fills them after the interview. In the reviewer's and implementer's notes write what is specific and checkable, not general advice.
 
 ## 5. Prove
