@@ -16,6 +16,7 @@ Tasks are what `/maker-kit:build` executes: a fresh Opus planner turns one task 
 - Every task gets a `size` (S, M or L), which decides how it is planned. Read `${CLAUDE_PLUGIN_ROOT}/skills/task-format/sizing.md` and apply its table to each task.
 - Every acceptance criterion is checkable by a test, a command or reading a named file. "Works well" is not a criterion.
 - Ids are `T-001`, `T-002`, … and **continue across epics** (V1 starts after the last V0 id). A deleted id is never reused.
+- With several components, a task changes one, or a contract with both its sides when they cannot be separated. Order the work so that it can be checked at every step: contract, provider, consumer.
 - Dependencies point only to earlier tasks. Keep the graph shallow: depend on what the task really consumes, so independent work can proceed when something is blocked.
 
 ## Order (milestones)
@@ -27,6 +28,7 @@ Group tasks into milestones `M0, M1, …`, in this order, skipping what the app 
 1. **M0 Foundations**
    - **T-001 Project scaffold** (always first), created with the stack's own generators;
    - the other foundation tasks of the profile.
+   - with several components: a scaffold task for each (T-001 is the first, with the shared root files), the contracts, and one **thin path through all of them** before any feature.
 2. **Rules** (engine or domain services), one task per coherent group of BR, test-first, before the screens that need them.
 3. **Account** (auth, onboarding, settings, account deletion) when the app has accounts.
 4. **Features** in dependency order: data layer before the screens that read it.
@@ -68,6 +70,7 @@ title: <Title>
 epic: <epic id>
 milestone: M<n> <Milestone name>
 size: <S|M|L>
+components: [<name>]
 depends_on: [T-yyy, T-zzz]
 rules: [BR-xx, BR-xx.y]
 ---
@@ -110,6 +113,7 @@ rules: [BR-xx, BR-xx.y]
 
 Rules for the content:
 
+- `components` lists the components of `docs/STACK.md` the task changes; omit it when the project has one component or a bundled profile.
 - `rules` lists every BR the task implements or must respect; each must exist in `docs/DOMAIN_RULES.md`. UI tasks cite the UI_UX sections (`UI_UX §6.2`) in Scope.
 - Use glossary code names in Scope (classes, fields) and glossary UI terms for screens and copy.
 - Anything only the owner can do (billing, store accounts, secrets, new cloud projects) is written in Notes as `needs owner: …`, so the build loop blocks instead of improvising.

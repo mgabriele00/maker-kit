@@ -14,11 +14,28 @@ permissions:
   contents: read
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      components: ${{ steps.matrix.outputs.components }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: matrix
+        run: echo "components=$(python3 tool/checks.py --matrix)" >> "$GITHUB_OUTPUT"
+
   checks:
+    needs: plan
+    if: needs.plan.outputs.components != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        component: ${{ fromJSON(needs.plan.outputs.components) }}
+    name: ${{ matrix.component }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
-<!-- fill S: official setup actions for the toolchain (same major versions as stack.json, with their cache only if the lock file exists) and the CLIs the checks need -->
+<!-- fill S: official setup actions for the toolchain (same major versions as stack.json, with their cache only if the lock file exists) and the CLIs the checks need. With several components add to each step `if: contains(fromJSON('["<component>", "project"]'), matrix.component)` -->
       - name: Checks
-        run: python3 tool/checks.py
+        run: python3 tool/checks.py --component "${{ matrix.component }}"

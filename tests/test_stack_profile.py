@@ -157,6 +157,35 @@ class ProfileLifecycleTest(unittest.TestCase):
         self.assertIn("mcp__acme__* allows writes", problems)
         self.assertNotIn("npm run", problems)
 
+    def test_several_components_need_contracts_and_a_common_check(self):
+        self.fill()
+        web, api = component("web", "web", uses=["api"]), component("api", "api")
+        self.save(config(web, api))
+        problems = "\n".join(stack_profile.check(self.root))
+        self.assertIn("uses 'api' without a contract", problems)
+        self.assertIn("no check of the whole project", problems)
+        shared = self.profile / "proof" / "project" / "contracts"
+        shared.mkdir(parents=True)
+        (shared / "api.yaml").write_text("openapi: 3.1.0\n")
+        contract = {"name": "api", "path": "contracts/api.yaml", "format": "OpenAPI 3.1", "provider": "api", "used_by": ["web"]}
+        whole = [{"name": "together", "run": "test -f contracts/api.yaml && test -f web/app.txt && test -f api/app.txt"}]
+        self.save(config(web, api, contracts=[contract], checks=whole))
+        self.assertIn("project: check not proven", "\n".join(stack_profile.check(self.root)))
+        self.assertEqual(self.prove(), 0, self.output.getvalue())
+        self.assertEqual(stack_profile.check(self.root), [])
+        self.quiet(stack_profile.write, self.root)
+        self.assertIn("| api | `contracts/api.yaml` | OpenAPI 3.1 | api | web |", (self.root / "docs" / "STACK.md").read_text())
+
+    def test_skeleton_markers_name_known_topics(self):
+        import re
+        known = re.compile(r"^\| `(T:[a-z0-9-]+)`", re.M)
+        outcomes = TEMPLATES.parent / "outcomes.md"
+        topics = set(known.findall(outcomes.read_text())) | set(known.findall((stack_profile.SKELETON / "outcomes.md").read_text()))
+        for folder in (stack_profile.SKELETON, TEMPLATES):
+            for path in folder.rglob("*.md*"):
+                for topic in re.findall(r"<!-- fill (T:[a-z0-9-]+)", path.read_text()):
+                    self.assertIn(topic, topics, path)
+
     def test_skeleton_has_every_fragment(self):
         bundled = load_stack("flutter-firebase")
         self.assertEqual(set(load_stack("x", project=self.root).fragments), set(bundled.fragments))
@@ -174,6 +203,23 @@ class ChecksTest(unittest.TestCase):
         self.assertEqual(names("docs/x.json", "README.md"), set())
         self.assertEqual(names("compose.yaml"), {"web", "api", "mail"})
         self.assertEqual(names("services/api-old/a.go"), {"web", "api", "mail"})
+
+    def test_contract_change_reaches_both_sides(self):
+        contract = {"name": "mail", "path": "contracts/mail.yaml", "format": "OpenAPI", "provider": "mail", "used_by": ["api"]}
+        both = checks.affected(["contracts/mail.yaml"], {**self.CONFIG, "contracts": [contract]})
+        self.assertEqual(both, {"mail", "api", "web"})
+
+    def test_matrix_and_project_checks(self):
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        data = config(component("api", "api"), component("web", "web"), checks=[{"name": "together", "run": "test -d api && test -d web"}])
+        self.assertEqual(checks.available(data, root), [])
+        for name, expected in (("api", ["api"]), ("web", ["api", "web", "project"])):
+            (root / name).mkdir()
+            (root / name / "app.txt").write_text("hi")
+            self.assertEqual(checks.available(data, root), expected)
+        steps = list(checks.plan(data, root, {"project"}, False, None))
+        self.assertEqual([s[:2] for s in steps], [("project", "together")])
 
     def test_run_on_a_repository(self):
         root = Path(tempfile.mkdtemp())

@@ -7,9 +7,12 @@ Usage:
   python3 tool/checks.py --component <name> one component (repeatable)
   python3 tool/checks.py --prepare          only the preparation: install, code generation
   python3 tool/checks.py --list             print what would run, run nothing
+  python3 tool/checks.py --matrix           print the components that exist, as JSON (for CI)
 
 Commands come from `.maker-kit/stack/stack.json`. A component is skipped until its
-manifest exists (before its scaffold task). Output goes to log files; for a failing
+manifest exists (before its scaffold task). `project` is the name of the checks that
+need several components together: they run last, from the repository root, once every
+component exists. Output goes to log files; for a failing
 command the end of the log is printed.
 
 Exit codes: 0 all passed, 1 a command failed, 64 bad usage.
@@ -28,6 +31,7 @@ from pathlib import Path
 CONFIG = Path(".maker-kit/stack/stack.json")
 TAIL_LINES = 40
 TIMEOUT = 1800
+PROJECT = "project"
 
 
 def is_document(path: str) -> bool:
@@ -48,12 +52,21 @@ def owner(path: str, components: list[dict]) -> str | None:
 
 
 def affected(paths: list[str], config: dict) -> set[str]:
-    """Components to check for a change: those touched and, in cascade, those that use them."""
+    """Components to check for a change: those touched, those on either side of a changed
+    contract and, in cascade, those that use them."""
     components = config["components"]
     names = {c["name"] for c in components}
     touched: set[str] = set()
     for path in paths:
         if is_document(path):
+            continue
+        parties = [
+            {contract["provider"], *contract.get("used_by", [])}
+            for contract in config.get("contracts", [])
+            if path == contract["path"] or path.startswith(contract["path"].rstrip("/") + "/")
+        ]
+        if parties:
+            touched |= set().union(*parties)
             continue
         name = owner(path, components)
         if name is None or path.startswith(".maker-kit/"):
@@ -92,21 +105,42 @@ def run(command: str, cwd: Path, log: Path, timeout: int = TIMEOUT) -> tuple[boo
     return code == 0, time.monotonic() - start
 
 
+def exists(component: dict, root: Path) -> bool:
+    """Whether the scaffold of `component` is there."""
+    return (root / component["path"] / component["manifest"]).exists()
+
+
+def available(config: dict, root: Path) -> list[str]:
+    """What can be checked now: the components that exist, then the project as a whole."""
+    names = [c["name"] for c in config["components"] if exists(c, root)]
+    if config.get("checks") and len(names) == len(config["components"]):
+        names.append(PROJECT)
+    return names
+
+
+def selected(checks: list[dict], paths: list[str] | None):
+    """The checks to run: one with `when` runs only for a change under those paths."""
+    for check in checks:
+        when = check.get("when")
+        if not when or paths is None or any(p.startswith(tuple(when)) for p in paths):
+            yield check
+
+
 def plan(config: dict, root: Path, names: set[str], prepare_only: bool, paths: list[str] | None):
     """Yield (component, step name, command, folder) in order."""
     for component in config["components"]:
         folder = root / component["path"]
-        if component["name"] not in names or not (folder / component["manifest"]).exists():
+        if component["name"] not in names or not exists(component, root):
             continue
         for command in component.get("prepare", []):
             yield component["name"], "prepare", command, folder
         if prepare_only:
             continue
-        for check in component.get("checks", []):
-            when = check.get("when")
-            if when and paths is not None and not any(p.startswith(tuple(when)) for p in paths):
-                continue
+        for check in selected(component.get("checks", []), paths):
             yield component["name"], check["name"], check["run"], folder
+    if PROJECT in names and not prepare_only and PROJECT in available(config, root):
+        for check in selected(config["checks"], paths):
+            yield PROJECT, check["name"], check["run"], root
 
 
 def main(argv: list[str]) -> int:
@@ -115,13 +149,17 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--component", action="append")
     parser.add_argument("--prepare", action="store_true")
     parser.add_argument("--list", action="store_true")
+    parser.add_argument("--matrix", action="store_true")
     parser.add_argument("--root", type=Path, default=Path("."))
     try:
         args = parser.parse_args(argv)
     except SystemExit as stop:
         return 64 if stop.code else 0
     config = json.loads((args.root / CONFIG).read_text())
-    names = {c["name"] for c in config["components"]}
+    if args.matrix:
+        print(json.dumps(available(config, args.root)))
+        return 0
+    names = {c["name"] for c in config["components"]} | {PROJECT}
     paths = None
     if args.component:
         unknown = set(args.component) - names
@@ -132,6 +170,8 @@ def main(argv: list[str]) -> int:
     elif args.base:
         paths = changed_paths(args.root, args.base)
         names = affected(paths, config)
+        if names:
+            names.add(PROJECT)
     steps = list(plan(config, args.root, names, args.prepare, paths))
     if args.list:
         for component, name, command, folder in steps:

@@ -17,6 +17,8 @@ Talk to the owner in their language; files are in English. `<script>` is `python
 2. For each open choice propose 2–3 options with a recommendation and the reason in one line. Prefer the fewest technologies that do the job: several services only when the brief has a reason for them (separate teams, scaling or release cycles).
 3. **Bundled profile**: when the choice is exactly one of the folders of `${CLAUDE_PLUGIN_ROOT}/stacks/`, use it. Do the research of §2 only to find what changed since (versions, deprecations, official tools), write the result in `docs/STACK.md` (tools with version and source, practices, services with their MCP server), tell the owner what differs, set `stack`, and stop here.
 
+4. More than one component: read `${CLAUDE_PLUGIN_ROOT}/skills/stack-profile/several-components.md` now and follow it in every step below.
+
 ## 2. Research
 
 Search the web now, whatever you remember: versions and tools change. Read the official page before you rely on it, and note its address. For each technology and service find:
@@ -59,6 +61,7 @@ Changes to a service (schema, policies, functions) are files in the repository a
        "generators": [{"for": "<what>", "run": "<command with <name>>", "prove": "<the same with a real name>"}],
        "checks": [{"name": "lint", "run": "<command>"}, {"name": "database", "run": "<command>", "when": ["apps/web/supabase/"]}]
      }],
+     "contracts": [], "checks": [],
      "tools": [{"name": "", "version": "", "role": "", "source": "https://…"}],
      "practices": [{"rule": "", "source": "https://…"}],
      "services": [{

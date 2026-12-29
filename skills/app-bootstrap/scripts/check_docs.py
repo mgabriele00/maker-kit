@@ -8,7 +8,8 @@ Prints one finding per line as `path:line  rule  detail`. Rules:
   br           BR-xx or BR-xx.y cited but not defined in docs/DOMAIN_RULES.md
   adr          ADR-nnnn cited but no docs/adr/nnnn-*.md
   task         INDEX row problems: id mismatch, unknown or cyclic dependency, size other than
-               S/M/L, no size on a task that is not done
+               S/M/L, no size on a task that is not done, a component that is not in
+               .maker-kit/stack/stack.json (or none, when the project has several)
   placeholder  template placeholder {{NAME}} left in a file
   fill         `<!-- fill` guidance or a template token (`<App name>`, `<root collection>`,
                `<locale>`, `<engine>`) left in a document, code fences included
@@ -19,6 +20,7 @@ Exit codes: 0 clean, 1 findings, 64 bad usage.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from dataclasses import dataclass
@@ -39,6 +41,7 @@ _ROW = re.compile(r"^\|\s*\[(T-\d+)\]\(([^)]+)\)\s*\|[^|]*\|([^|]*)\|([^|]*)\|")
 _TASK_ID = re.compile(r"T-\d+")
 _FRONT_ID = re.compile(r"^id:\s*(T-\d+)\s*$", re.M)
 _FRONT_SIZE = re.compile(r"^size:[ \t]*(.*?)[ \t]*$", re.M)
+_FRONT_COMPONENTS = re.compile(r"^components:[ \t]*\[?([^\]\n]*)\]?[ \t]*$", re.M)
 SIZES = {"S", "M", "L"}
 
 
@@ -121,13 +124,22 @@ def _check_placeholders(root: Path, path: Path, text: str) -> list[Finding]:
     ]
 
 
-def _front_size(text: str) -> str | None:
-    """The `size` of a task file's front matter, None when there is none."""
+def _front(text: str, field: re.Pattern) -> str | None:
+    """A field of a task file's front matter, None when it is not there."""
     parts = text.split("---", 2)
     if parts[0].strip() or len(parts) < 3:
         return None
-    match = _FRONT_SIZE.search(parts[1])
+    match = field.search(parts[1])
     return match.group(1) if match else None
+
+
+def _components(root: Path) -> set[str]:
+    """The component names of the project's own stack profile (none for a bundled one)."""
+    try:
+        config = json.loads((root / ".maker-kit" / "stack" / "stack.json").read_text())
+        return {c["name"] for c in config["components"]}
+    except (OSError, ValueError, KeyError):
+        return set()
 
 
 def _check_tasks(root: Path) -> list[Finding]:
@@ -142,17 +154,24 @@ def _check_tasks(root: Path) -> list[Finding]:
             task_id, link, deps, status = match.groups()
             rows[task_id] = (number, index.parent / link, _TASK_ID.findall(deps), status.strip())
     found = []
+    known = _components(root)
     for task_id, (number, file, deps, status) in rows.items():
         if file.exists():
             text = file.read_text()
             front = _FRONT_ID.search(text)
             if front and front.group(1) != task_id:
                 found.append(Finding(relative, number, "task", f"{task_id} file has id {front.group(1)}"))
-            size = _front_size(text)
+            size = _front(text, _FRONT_SIZE)
             if size is None and status != "done":
                 found.append(Finding(relative, number, "task", f"{task_id} has no size"))
             elif size is not None and size not in SIZES:
                 found.append(Finding(relative, number, "task", f"{task_id} has invalid size {size!r}"))
+            listed = _front(text, _FRONT_COMPONENTS)
+            names = set(re.findall(r"[a-z0-9-]+", listed or ""))
+            for name in sorted(names - known) if known else []:
+                found.append(Finding(relative, number, "task", f"{task_id} names unknown component {name}"))
+            if len(known) > 1 and not names and status != "done":
+                found.append(Finding(relative, number, "task", f"{task_id} names no component"))
         for dep in deps:
             if dep not in rows:
                 found.append(Finding(relative, number, "task", f"{task_id} depends on unknown {dep}"))

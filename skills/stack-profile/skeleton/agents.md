@@ -12,6 +12,8 @@ The commands, versions and sources are in `docs/STACK.md`.
 - Create files with the generators of `docs/STACK.md` whenever one applies, then edit. Dependencies are added with the package manager's command, never by editing the manifest.
 - The library's documentation for the installed version wins over memory: <!-- fill S: where to read it (local docs, MCP server, official site) -->
 
+With several components, change only those in the task's `components`; run `python3 tool/checks.py --base <base commit>`, which also covers those that use them.
+
 Checklist before handing back, on top of the general one:
 
 <!-- fill S: 6-12 checkable items: the mistakes these tools make easy (stale cache, missing await, secrets reaching the client, missing index, N+1 queries, access rule forgotten…) and, with a UI, states, accessible names, contrast and layout at small widths -->
@@ -25,4 +27,5 @@ Cloud resources:
 Check, on top of the general points:
 
 - **Generators**: a file that a generator of `docs/STACK.md` creates was made with it. Boilerplate written by hand in its place is `major`.
+- **Boundaries** (several components): the contract changed before the code, generated code matches it, a change that breaks its users is versioned or updates them all, calls have a timeout, repeated messages do no harm, no component reads another's data store.
 <!-- fill S: bullets for data integrity, architecture, security, tests and performance in this stack, each checkable by reading or by a command -->

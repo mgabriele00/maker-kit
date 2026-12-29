@@ -30,6 +30,10 @@ Decisions behind this shape are in [docs/adr](adr/). Tools and versions: [STACK.
 
 <!-- fill T:rules: who may do what, where it is enforced, how it is tested; ADR link. -->
 
+### Between components
+
+<!-- fill T:components: with several components: for each call or event, who starts it, the contract file, what happens when the other side is slow, down or answers twice (timeout, retry, idempotency key); which component owns each piece of data. With one component delete this section. -->
+
 ## 5. Application layer
 
 - **Use cases**: one public operation, one responsibility, named as verb + noun. They load what the rules need, call the rules, and hand the result to persistence.

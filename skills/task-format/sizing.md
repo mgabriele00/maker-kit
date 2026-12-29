@@ -6,7 +6,7 @@
 |---|---|---|
 | **S** | All of these hold: it follows a pattern that already exists in the repo; one screen, component or service; no new or changed business calculation; no new collection, field, index or write path; no auth, security-rules or signing change | The implementer (Sonnet) writes a mini-plan, at most 3 KB. No planner |
 | **M** | The default: a feature that combines existing pieces, or adds a read model, a simple rule or a write through an existing path | Planner (Opus), plan at most 8 KB |
-| **L** | Any of these holds: new or changed calculation on money, quantities or limits; new data shape, migration or write path; auth, security rules or deletion of user data; foundations other tasks build on; three or more new screens | Planner (Opus), plan at most 12 KB |
+| **L** | Any of these holds: new or changed calculation on money, quantities or limits; new data shape, migration or write path; auth, security rules or deletion of user data; foundations other tasks build on; three or more new screens; a contract between components changed in a way that breaks those that use it | Planner (Opus), plan at most 12 KB |
 
 Every size gets the same independent review and the same Definition of Done.
 

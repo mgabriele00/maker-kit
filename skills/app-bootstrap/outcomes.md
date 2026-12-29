@@ -19,6 +19,7 @@ Each topic id is cited by the guided templates (`<!-- fill T:… -->`). The `out
 | `T:analytics` | Analytics yes/no, closed event list, what success looks like in numbers. |
 | `T:domain` | Glossary terms with code names and avoided synonyms; numbered business rules with edge cases settled; ADRs for hard-to-reverse choices. |
 | `T:ux` | Usage context principles, navigation shell and tabs, screen map, key flows, confirm-vs-undo policy, component prefix and app-specific components. |
+| `T:components` | Only with several components: who owns each piece of data, what calls or tells whom, what happens when one is down, what the user sees meanwhile. |
 | `T:brand` | Chosen brand direction (by `maker-kit:brand-design`). |
 | `T:roadmap` | Epics after V0 (goals only), the rule that an epic ends with owner approval, open questions kept on purpose, validation plan. |
 

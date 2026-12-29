@@ -32,7 +32,8 @@ Instructions for every coding agent working in this repo. Read this file first, 
 6. **Generators first.** A file that a command of [docs/STACK.md](docs/STACK.md) can create is created with it, then edited.
 7. **Access.** <!-- fill T:rules: who may read and write what, where it is enforced, the ADR. --> Access is never widened to make something work.
 8. **UI**: only design-system tokens and components of [docs/UI_UX.md](docs/UI_UX.md); AA contrast; accessible names. <!-- fill T:ux: component prefix and target sizes, or delete this item when there is no UI. -->
-9. **Docs move with code**: a change in behaviour, data or rules updates the matching doc in the same commit.
+9. **Contracts first.** A change between components starts from the contract file listed in [docs/STACK.md](docs/STACK.md); its generated code is never edited, and a component never reads another's database. <!-- fill T:components: delete this item when there is one component, otherwise name the most important contract. -->
+10. **Docs move with code**: a change in behaviour, data or rules updates the matching doc in the same commit.
 
 ## Commands
 

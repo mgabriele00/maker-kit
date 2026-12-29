@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -86,6 +87,17 @@ class CheckDocsTest(unittest.TestCase):
         # T-001 is done and has no size either: finished tasks of older projects are fine.
         write(self.root, {"docs/tasks/V0/T-002-b.md": "---\nid: T-002\n---\nsize: M\n"})
         self.assertEqual(self.rules(), [("task", "T-002 has no size")])
+
+    def test_components_of_a_task(self):
+        def stack(*names):
+            write(self.root, {".maker-kit/stack/stack.json": json.dumps({"components": [{"name": n} for n in names]})})
+
+        stack("web")
+        self.assertEqual(self.rules(), [])  # one component: nothing to say
+        stack("web", "api")
+        self.assertEqual(self.rules(), [("task", "T-002 names no component")])
+        write(self.root, {"docs/tasks/V0/T-002-b.md": "---\nid: T-002\nsize: M\ncomponents: [api, mail]\n---\n"})
+        self.assertEqual(self.rules(), [("task", "T-002 names unknown component mail")])
 
     def test_invalid_size(self):
         for size in ("XL", "", "s"):

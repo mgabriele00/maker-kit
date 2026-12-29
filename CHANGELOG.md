@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 — unreleased
+
+Projects with several components: a frontend with its API, or microservices in different languages, in one repository.
+
+- `stack.json` describes each component with its own generators and checks, the **contracts** between them, and the checks of the whole project. Several components without contracts, or without a check that runs them together, cannot be approved.
+- `tool/checks.py --base <commit>` checks the components a change touches, both sides of a changed contract, and everything that depends on them.
+- CI runs one job per component in parallel, plus one for the whole project.
+- Tasks name the components they change (`components:`), checked by `check_docs.py`. Foundation tasks include a thin path through all the components before any feature.
+- Guide for the choices that matter with several components: data ownership, compatible contracts, retries, events.
+
 ## 0.3.0 — unreleased
 
 Projects on any stack.

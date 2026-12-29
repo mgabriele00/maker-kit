@@ -11,7 +11,8 @@ Usage (from the project root):
 `prove` creates the project in a temporary folder, outside the repository, in this
 order for each component: scaffold (from the root), foundation, the files of
 `.maker-kit/stack/proof/<component>/`, prepare, generators (their `prove` command),
-checks. The outcome of each command goes to `.maker-kit/stack/proof.json`. A command
+checks. The files of `proof/project/` are copied to the root first; the checks of the
+whole project run last. The outcome of each command goes to `.maker-kit/stack/proof.json`. A command
 counts as proven only while its text is the one that ran.
 
 Exit codes: 0 ok, 1 findings or failed commands, 64 bad usage.
@@ -34,6 +35,7 @@ import urllib.request
 from pathlib import Path
 
 SKELETON = Path(__file__).resolve().parent.parent / "skeleton"
+PROJECT = "project"  # the checks that need several components together
 PROFILE = Path(".maker-kit/stack")
 REGISTRY = "https://registry.modelcontextprotocol.io/v0.1/servers"
 REQUIRED = ("outcomes.md", "setup.md", "tasks.md", "build.md", "agents.md", "vars.json", "stack.json")
@@ -64,6 +66,33 @@ def commands(config: dict):
             yield name, "generator", generator.get("prove"), generator["run"]
         for check in component.get("checks", []):
             yield name, "check", check["run"], check["run"]
+    for check in config.get("checks", []):
+        yield PROJECT, "check", check["run"], check["run"]
+
+
+def check_contracts(config: dict, names: list[str]) -> list[str]:
+    """Problems of the contracts between components."""
+    problems = []
+    covered = set()
+    for contract in config.get("contracts", []):
+        label = f"contract {contract.get('name')!r}"
+        folder = contract.get("path", "")
+        if not folder or folder.startswith("/") or ".." in Path(folder).parts:
+            problems.append(f"{label}: `path` must be inside the repository")
+        if not contract.get("format"):
+            problems.append(f"{label}: `format` missing (OpenAPI, protobuf, JSON Schema…)")
+        users = contract.get("used_by", [])
+        for name in (contract.get("provider"), *users):
+            if name not in names:
+                problems.append(f"{label}: unknown component {name!r}")
+        covered |= {(user, contract.get("provider")) for user in users}
+    for component in config.get("components", []):
+        for used in component.get("uses", []):
+            if (component.get("name"), used) not in covered and used not in component.get("no_contract", {}):
+                problems.append(f"component {component.get('name')!r}: uses {used!r} without a contract (or a `no_contract` reason)")
+    if len(names) > 1 and not config.get("checks"):
+        problems.append("stack.json: several components and no check of the whole project")
+    return problems
 
 
 def under(host: str | None, domains: list[str]) -> bool:
@@ -165,7 +194,7 @@ def check(root: Path) -> list[str]:
     names = [c.get("name", "") for c in components]
     for component in components:
         label = f"component {component.get('name')!r}"
-        if not _NAME.match(component.get("name", "")):
+        if not _NAME.match(component.get("name", "")) or component["name"] == PROJECT:
             problems.append(f"{label}: bad name")
         folder = component.get("path", "")
         if not folder or folder.startswith("/") or ".." in Path(folder).parts:
@@ -178,6 +207,7 @@ def check(root: Path) -> list[str]:
                 problems.append(f"{label}: uses unknown component {used!r}")
     if len(set(names)) != len(names):
         problems.append("stack.json: two components have the same name")
+    problems += check_contracts(config, names)
     for kind in ("tools", "practices"):
         entries = config.get(kind, [])
         if not entries:
@@ -207,6 +237,7 @@ def prove(root: Path, only: str | None, timeout: int) -> int:
     config = json.loads((profile / "stack.json").read_text())
     excused = {u["run"] for u in config.get("unproven", [])}
     components = [c for c in config["components"] if only in (None, c["name"])]
+    whole = [] if only else config.get("checks", [])
     if not components:
         print(f"prove: unknown component {only}", file=sys.stderr)
         return 64
@@ -220,6 +251,9 @@ def prove(root: Path, only: str | None, timeout: int) -> int:
     project.mkdir()
     logs.mkdir()
     subprocess.run(["git", "init", "-q", "-b", "main"], cwd=project, check=True)
+    shared = profile / "proof" / PROJECT
+    if shared.is_dir():
+        shutil.copytree(shared, project, dirs_exist_ok=True)
     failed = 0
     for component in components:
         overlay = profile / "proof" / component["name"]
@@ -247,6 +281,21 @@ def prove(root: Path, only: str | None, timeout: int) -> int:
         if component.get("manifest") and not (project / component["path"] / component["manifest"]).exists():
             failed += 1
             print(f"FAIL {component['name']} · the scaffold made no {component['path']}/{component['manifest']}")
+    for check in whole:
+        if check["run"] in excused:
+            print(f"skip {PROJECT} · check · {check['run']}", flush=True)
+            continue
+        if failed:
+            print(f"skip {PROJECT} · check · {check['run']} (a component failed)", flush=True)
+            continue
+        log = logs / f"{len(results):02d}-{PROJECT}.log"
+        passed, seconds = checks.run(check["run"], project, log, timeout)
+        results.append({"component": PROJECT, "step": "check", "run": check["run"], "ok": passed, "seconds": round(seconds)})
+        print(f"{'ok  ' if passed else 'FAIL'} {PROJECT} · check · {seconds:.0f} s · {check['run']}", flush=True)
+        if not passed:
+            failed += 1
+            print(f"     log: {log}")
+            print("\n".join(log.read_text(errors="replace").splitlines()[-30:]))
     proof_file.write_text(json.dumps({"date": datetime.date.today().isoformat(), "results": results}, indent=2) + "\n")
     print(f"prove: {failed} failed · folder kept for inspection: {work}")
     return 1 if failed else 0
@@ -294,6 +343,10 @@ def document(config: dict, proof: dict) -> str:
     ]
     for c in config["components"]:
         lines.append(f"| {c['name']} | `{c['path']}` | {_cell(c['technology'])} | {', '.join(c.get('uses', [])) or '—'} |")
+    if config.get("contracts"):
+        lines += ["", "## Contracts between components", "", "| Contract | File | Format | Provider | Used by |", "|---|---|---|---|---|"]
+        for c in config["contracts"]:
+            lines.append(f"| {_cell(c['name'])} | `{c['path']}` | {_cell(c['format'])} | {c['provider']} | {', '.join(c['used_by'])} |")
     lines += ["", "## Tools and versions", "", "| Tool | Version | Used for | Source |", "|---|---|---|---|"]
     for t in config.get("tools", []):
         lines.append(f"| {_cell(t['name'])} | {_cell(t.get('version', ''))} | {_cell(t.get('role', ''))} | <{t['source']}> |")
